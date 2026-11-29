@@ -100,7 +100,7 @@ defmodule Pix.Command.Help do
                               Can be specified multiple times.
           #{_opt("--tag")}               Tag the TARGET's docker image (default: no tag)
                               Requires --target.
-          #{_opt("--target")}            Run PIPELINE for a specific TARGET (default: all the PIPELINE targets)
+          #{_opt("--target")}            Run PIPELINE for a specific TARGET (default: the PIPELINE default targets, required if there are none)
     """
   end
 

@@ -70,7 +70,7 @@ defmodule Pix.Pipeline do
     pipeline = build(pipeline_config, cli_args)
 
     # Pipeline targets
-    targets = resolve_run_targets(default_targets, cli_opts)
+    targets = resolve_run_targets(pipeline, default_targets, cli_opts)
     validate_run_targets!(pipeline, targets)
     pipeline_target = "#{pipeline.name}.pipeline"
 
@@ -127,13 +127,18 @@ defmodule Pix.Pipeline do
     :ok
   end
 
-  @spec resolve_run_targets([String.t()], run_cli_opts()) :: [String.t()]
-  defp resolve_run_targets(default_targets, cli_opts) do
-    case cli_opts[:target] do
-      nil ->
+  @spec resolve_run_targets(Pix.Pipeline.SDK.t(), [String.t()], run_cli_opts()) :: [String.t()]
+  defp resolve_run_targets(pipeline, default_targets, cli_opts) do
+    case {cli_opts[:target], default_targets} do
+      {nil, []} ->
+        Pix.Report.error("The pipeline has no default targets, select a target with --target\n")
+        Pix.Report.error("Available run targets #{inspect(pipeline_targets(pipeline, :public))}\n")
+        System.halt(1)
+
+      {nil, default_targets} ->
         default_targets
 
-      target ->
+      {target, _} ->
         [target]
     end
   end

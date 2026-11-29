@@ -109,7 +109,8 @@ defmodule Pix.Project do
 
   ### Pipeline Targets
 
-  Default targets define which pipeline stages should be executed by default when runninng `pix run PIPELINE_NAME`:
+  Default targets define which pipeline targets `pix run PIPELINE` runs when no `--target` is given.
+  `default_targets` is optional. If a pipeline has no default targets, `pix run PIPELINE` requires `--target`:
 
   ```elixir
   default_targets: [
