@@ -120,7 +120,15 @@ using the pipeline context:
 |> copy("setup.sh", "/opt/", from: pipeline_ctx())
 ```
 
-This copies from the directory containing `pipeline.exs`, not from the project root.
+The pipeline context is the root directory of the pipeline source: the `path` of a local
+source, or the checkout of a git source. It does not include `sub_dir`, and it is not the
+project root. When `sub_dir` is set, give paths relative to the source root:
+
+```elixir
+# from: %{path: "pipelines/deploy", sub_dir: "aws"}
+# copies pipelines/deploy/aws/setup.sh
+|> copy("aws/setup.sh", "/opt/", from: pipeline_ctx())
+```
 
 ### Here-documents
 

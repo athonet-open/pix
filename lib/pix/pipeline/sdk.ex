@@ -110,7 +110,10 @@ defmodule Pix.Pipeline.SDK do
         }
 
   @doc """
-  Build context name of the pipeline ctx directory.
+  Build context name of the pipeline context.
+
+  The pipeline context is the root directory of the pipeline source: the `path` of a local
+  source, or the checkout of a git source. It does not include `sub_dir`.
 
   `#{inspect(__MODULE__)}.copy("foo.sh", ".", from: #{inspect(__MODULE__)}.pipeline_ctx())`
   """
