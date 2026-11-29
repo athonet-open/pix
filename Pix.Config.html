@@ -12,7 +12,7 @@
 
     <link rel="stylesheet" href="dist/html-elixir-YJO4MOOW.css" />
 
-    <script defer src="dist/sidebar_items-117FFF9F.js"></script>
+    <script defer src="dist/sidebar_items-3FF2C131.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-YU4BZFVS.js"></script>
 
@@ -145,17 +145,7 @@ pix
 
     <div class="summary-row">
       <div class="summary-signature">
-        <a href="#t:from/0" data-no-tooltip="" translate="no">from()</a>
-
-      </div>
-
-        <div class="summary-synopsis"><p>Pipeline source — either a local path or a git repository.</p></div>
-
-    </div>
-
-    <div class="summary-row">
-      <div class="summary-signature">
-        <a href="#t:from_git/0" data-no-tooltip="" translate="no">from_git()</a>
+        <a href="#t:git_source/0" data-no-tooltip="" translate="no">git_source()</a>
 
       </div>
 
@@ -165,7 +155,7 @@ pix
 
     <div class="summary-row">
       <div class="summary-signature">
-        <a href="#t:from_path/0" data-no-tooltip="" translate="no">from_path()</a>
+        <a href="#t:path_source/0" data-no-tooltip="" translate="no">path_source()</a>
 
       </div>
 
@@ -175,7 +165,7 @@ pix
 
     <div class="summary-row">
       <div class="summary-signature">
-        <a href="#t:pipeline_alias/0" data-no-tooltip="" translate="no">pipeline_alias()</a>
+        <a href="#t:pipeline_name/0" data-no-tooltip="" translate="no">pipeline_name()</a>
 
       </div>
 
@@ -199,7 +189,17 @@ pix
 
       </div>
 
-        <div class="summary-synopsis"><p>Raw pipeline entry as declared in <code class="inline">.pix.exs</code> before resolution.</p></div>
+        <div class="summary-synopsis"><p>Raw pipeline as declared in <code class="inline">.pix.exs</code> before resolution.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:source/0" data-no-tooltip="" translate="no">source()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Pipeline source — either a local path or a git repository.</p></div>
 
     </div>
 
@@ -275,14 +275,14 @@ pix
 <p>Pipeline build arguments as key-value pairs.</p>
   </section>
 </section>
-<section class="detail" id="t:from/0">
+<section class="detail" id="t:git_source/0">
 
   <div class="detail-header">
-    <a href="#t:from/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+    <a href="#t:git_source/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
       <i class="ri-link-m" aria-hidden="true"></i>
     </a>
     <div class="heading-with-actions">
-      <h1 class="signature" translate="no">from()</h1>
+      <h1 class="signature" translate="no">git_source()</h1>
 
 
     </div>
@@ -292,33 +292,9 @@ pix
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@type</span> from() :: <a href="#t:from_path/0">from_path</a>() | <a href="#t:from_git/0">from_git</a>()</pre>
-
-      </div>
-
-<p>Pipeline source — either a local path or a git repository.</p>
-  </section>
-</section>
-<section class="detail" id="t:from_git/0">
-
-  <div class="detail-header">
-    <a href="#t:from_git/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
-      <i class="ri-link-m" aria-hidden="true"></i>
-    </a>
-    <div class="heading-with-actions">
-      <h1 class="signature" translate="no">from_git()</h1>
-
-
-    </div>
-  </div>
-
-  <section class="docstring">
-
-      <div class="specs">
-
-          <pre translate="no"><span class="attribute">@type</span> from_git() :: %{
+          <pre translate="no"><span class="attribute">@type</span> git_source() :: %{
   :git =&gt; <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(),
-  optional(:ref) =&gt; <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(),
+  :ref =&gt; <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(),
   optional(:sub_dir) =&gt; <a href="https://hexdocs.pm/elixir/Path.html#t:t/0">Path.t</a>()
 }</pre>
 
@@ -327,14 +303,14 @@ pix
 <p>Git-hosted pipeline source. <code class="inline">:ref</code> selects a branch/tag/commit, <code class="inline">:sub_dir</code> narrows to a subdirectory.</p>
   </section>
 </section>
-<section class="detail" id="t:from_path/0">
+<section class="detail" id="t:path_source/0">
 
   <div class="detail-header">
-    <a href="#t:from_path/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+    <a href="#t:path_source/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
       <i class="ri-link-m" aria-hidden="true"></i>
     </a>
     <div class="heading-with-actions">
-      <h1 class="signature" translate="no">from_path()</h1>
+      <h1 class="signature" translate="no">path_source()</h1>
 
 
     </div>
@@ -344,21 +320,21 @@ pix
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@type</span> from_path() :: %{:path =&gt; <a href="https://hexdocs.pm/elixir/Path.html#t:t/0">Path.t</a>(), optional(:sub_dir) =&gt; <a href="https://hexdocs.pm/elixir/Path.html#t:t/0">Path.t</a>()}</pre>
+          <pre translate="no"><span class="attribute">@type</span> path_source() :: %{:path =&gt; <a href="https://hexdocs.pm/elixir/Path.html#t:t/0">Path.t</a>(), optional(:sub_dir) =&gt; <a href="https://hexdocs.pm/elixir/Path.html#t:t/0">Path.t</a>()}</pre>
 
       </div>
 
 <p>Local filesystem pipeline source. <code class="inline">:sub_dir</code> narrows to a subdirectory containing <code class="inline">pipeline.exs</code>.</p>
   </section>
 </section>
-<section class="detail" id="t:pipeline_alias/0">
+<section class="detail" id="t:pipeline_name/0">
 
   <div class="detail-header">
-    <a href="#t:pipeline_alias/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+    <a href="#t:pipeline_name/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
       <i class="ri-link-m" aria-hidden="true"></i>
     </a>
     <div class="heading-with-actions">
-      <h1 class="signature" translate="no">pipeline_alias()</h1>
+      <h1 class="signature" translate="no">pipeline_name()</h1>
 
 
     </div>
@@ -368,7 +344,7 @@ pix
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@type</span> pipeline_alias() :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()</pre>
+          <pre translate="no"><span class="attribute">@type</span> pipeline_name() :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()</pre>
 
       </div>
 
@@ -392,7 +368,7 @@ pix
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@type</span> pix_exs() :: %{pipelines: %{required(<a href="#t:pipeline_alias/0">pipeline_alias</a>()) =&gt; <a href="#t:pix_exs_pipeline/0">pix_exs_pipeline</a>()}}</pre>
+          <pre translate="no"><span class="attribute">@type</span> pix_exs() :: %{pipelines: %{required(<a href="#t:pipeline_name/0">pipeline_name</a>()) =&gt; <a href="#t:pix_exs_pipeline/0">pix_exs_pipeline</a>()}}</pre>
 
       </div>
 
@@ -417,14 +393,38 @@ pix
       <div class="specs">
 
           <pre translate="no"><span class="attribute">@type</span> pix_exs_pipeline() :: %{
-  from: <a href="#t:from_path/0">from_path</a>() | <a href="#t:from_git/0">from_git</a>(),
-  default_args: <a href="#t:args/0">args</a>(),
-  default_targets: [<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()]
+  :from =&gt; <a href="#t:path_source/0">path_source</a>() | <a href="#t:git_source/0">git_source</a>(),
+  optional(:default_args) =&gt; <a href="#t:args/0">args</a>(),
+  optional(:default_targets) =&gt; [<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()]
 }</pre>
 
       </div>
 
-<p>Raw pipeline entry as declared in <code class="inline">.pix.exs</code> before resolution.</p>
+<p>Raw pipeline as declared in <code class="inline">.pix.exs</code> before resolution.</p>
+  </section>
+</section>
+<section class="detail" id="t:source/0">
+
+  <div class="detail-header">
+    <a href="#t:source/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">source()</h1>
+
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@type</span> source() :: <a href="#t:path_source/0">path_source</a>() | <a href="#t:git_source/0">git_source</a>()</pre>
+
+      </div>
+
+<p>Pipeline source — either a local path or a git repository.</p>
   </section>
 </section>
 <section class="detail" id="t:supported_arch/0">
