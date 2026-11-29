@@ -56,7 +56,7 @@ defmodule Pix.Command.Help do
 
       FLAGS:
           #{_opt("--verbose")}           Show pipeline configuration details
-          #{_opt("--hidden")}            Show also private pipelines targets
+          #{_opt("--hidden")}            Show also private stages
     """
   end
 

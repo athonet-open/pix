@@ -1,8 +1,8 @@
 defmodule Pix.Pipeline.Project do
   @moduledoc """
-  Defines Pix pipeline projects.
+  Defines Pix pipeline definitions.
 
-  A Pix pipeline project is defined by calling `use Pix.Pipeline.Project` in a module placed in `pipeline.exs`:
+  A pipeline definition is a module in `pipeline.exs` that calls `use Pix.Pipeline.Project`:
 
   ```elixir
   defmodule MyApp.Pipeline do
@@ -52,7 +52,7 @@ defmodule Pix.Pipeline.Project do
 
   ## Shell Support
 
-  Optionally, a pipeline can implement the `c:shell/3` callback to provide an interactive shell environment.
+  Optionally, a pipeline definition can implement the `c:shell/3` callback to provide an interactive shell environment.
   The shell callback receives:
 
   - The pipeline definition
@@ -63,7 +63,7 @@ defmodule Pix.Pipeline.Project do
 
   ## Pipeline Stages
 
-  Each stage in a pipeline:
+  Each stage in a pipeline definition:
 
   - Has a unique name
   - Can be marked as private
@@ -85,8 +85,9 @@ defmodule Pix.Pipeline.Project do
   ## Pipeline COPY context
 
   When using the `Pix.Pipeline.SDK.copy/3` function, it's possible to specify a context directory to copy from.
-  To copy files from the directory where the pipeline is defined (the directory where the `pipeline.exs` file is located),
-  use `copy(src, dest, from: pipeline_ctx()`.
+  To copy files from the pipeline context, use `copy(src, dest, from: pipeline_ctx())`.
+  The pipeline context is the root directory of the pipeline source: the `path` of a local source,
+  or the checkout of a git source. It does not include `sub_dir`.
 
 
   See `Pix.Pipeline.SDK` for the complete API reference.

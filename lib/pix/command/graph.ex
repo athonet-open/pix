@@ -15,7 +15,7 @@ defmodule Pix.Command.Graph do
 
         case cli_opts[:format] do
           format when format in [nil, "pretty"] ->
-            display_graph(definition)
+            display_graph(pipeline_name, definition)
 
           "dot" ->
             export_dot(definition)
@@ -60,7 +60,7 @@ defmodule Pix.Command.Graph do
     end
   end
 
-  defp display_graph(definition) do
+  defp display_graph(pipeline_name, definition) do
     dag = Pix.Pipeline.Graph.get(definition)
     roots = Pix.Pipeline.Graph.roots(dag)
     adj_list = Pix.Pipeline.Graph.adjacency_list(dag)
@@ -88,7 +88,7 @@ defmodule Pix.Command.Graph do
 
     Pix.Report.info("\nPipeline graph:\n\n")
 
-    IO.puts(IO.ANSI.format([:bright, definition.name]))
+    IO.puts(IO.ANSI.format([:bright, pipeline_name]))
 
     last_root = List.last(roots)
 

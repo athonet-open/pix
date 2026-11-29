@@ -116,7 +116,7 @@ defmodule Pix.Config do
     )
     |> Stream.run()
 
-    # Map pipeline configurations to their implementations
+    # Resolve the pipeline context and the pipeline definition module of each pipeline
     pipelines =
       Map.new(pix_exs.pipelines, fn {pipeline_name, pipeline} ->
         {context_dir, definition_mod} = require_definition(pipeline.from)
@@ -149,7 +149,7 @@ defmodule Pix.Config do
     cmd_opts = [stderr_to_stdout: true, cd: checkout_dir]
 
     if not File.dir?(checkout_dir) do
-      Pix.Report.internal("Fetching remote git pipeline #{uri} (#{ref}) ... ")
+      Pix.Report.internal("Fetching git pipeline source #{uri} (#{ref}) ... ")
 
       File.mkdir_p!(checkout_dir)
 
@@ -181,7 +181,7 @@ defmodule Pix.Config do
     pipeline_exs_path = Path.join(pipeline_exs_dir, "pipeline.exs")
 
     if not File.exists?(pipeline_exs_path) do
-      Pix.Report.error("Pipeline specification '#{pipeline_exs_path}' file not found in #{inspect(source)}\n")
+      Pix.Report.error("Pipeline definition '#{pipeline_exs_path}' not found in pipeline source #{inspect(source)}\n")
 
       System.halt(1)
     end
