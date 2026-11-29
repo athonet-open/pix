@@ -76,7 +76,7 @@ defmodule Pix.Project do
 
   ### Pipeline Arguments
 
-  Default arguments for pipelines can be specified:
+  `default_args` is optional. It sets the default build arguments of the pipeline:
 
   ```elixir
   default_args: %{
