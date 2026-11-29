@@ -318,7 +318,7 @@ defmodule Pix.Pipeline do
   @spec validate_shell_capability!(module(), Pix.Config.pipeline_alias()) :: :ok
   defp validate_shell_capability!(pipeline_mod, pipeline_alias) do
     unless function_exported?(pipeline_mod, :shell, 3) do
-      Pix.Report.error("Pipeline #{pipeline_alias} does not provide a shell")
+      Pix.Report.error("Pipeline #{pipeline_alias} does not provide a shell\n")
       System.halt(1)
     end
 
