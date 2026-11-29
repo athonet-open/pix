@@ -17,7 +17,7 @@ defmodule Pix.Command.Shell do
 
     case args do
       [pipeline_alias | cmd_args] when is_map_key(config_pipelines, pipeline_alias) ->
-        Pix.Pipeline.shell(config_pipelines[pipeline_alias], cli_opts, cmd_args)
+        Pix.Pipeline.shell(pipeline_alias, config_pipelines[pipeline_alias], cli_opts, cmd_args)
 
       [unknown_pipeline_alias | _] ->
         Pix.Report.error("Unknown pipeline #{inspect(unknown_pipeline_alias)}\n")

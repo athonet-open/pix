@@ -93,8 +93,8 @@ defmodule Pix.Pipeline do
     :ok
   end
 
-  @spec shell(Pix.Config.pipeline(), shell_cli_opts(), [String.t()]) :: :ok
-  def shell(pipeline_config, cli_opts, cmd_args) do
+  @spec shell(Pix.Config.pipeline_alias(), Pix.Config.pipeline(), shell_cli_opts(), [String.t()]) :: :ok
+  def shell(pipeline_alias, pipeline_config, cli_opts, cmd_args) do
     %{
       from: from,
       default_args: default_args,
@@ -110,7 +110,7 @@ defmodule Pix.Pipeline do
     validate_shell_target!(pipeline, shell_from_target)
 
     shell_target = "#{pipeline.name}.shell"
-    shell_docker_image = "pix/#{pipeline.name}/shell"
+    shell_docker_image = shell_docker_image(pipeline_alias)
 
     # Build shell image
     pipeline = pipeline_mod.shell(pipeline, shell_target, shell_from_target)
@@ -382,6 +382,22 @@ defmodule Pix.Pipeline do
     |> halt_on_error()
 
     :ok
+  end
+
+  @spec shell_docker_image(Pix.Config.pipeline_alias()) :: String.t()
+  defp shell_docker_image(pipeline_alias) do
+    project = docker_repo_component(Pix.Env.git_project_name())
+    pipeline = docker_repo_component(pipeline_alias)
+
+    "pix/#{project}/#{pipeline}/shell"
+  end
+
+  @spec docker_repo_component(String.t()) :: String.t()
+  defp docker_repo_component(name) do
+    name
+    |> String.downcase()
+    |> String.replace(~r/[^a-z0-9]+/, "-")
+    |> String.trim("-")
   end
 
   @spec enter_shell(String.t(), String.t(), Pix.Config.from(), shell_cli_opts(), [String.t()]) :: :ok
