@@ -25,9 +25,9 @@ defmodule Pix.Pipeline do
   def output_dir, do: ".pipeline/output"
 
   @spec build(Pix.Config.pipeline(), cli_args :: [String.t()]) :: Pix.Pipeline.SDK.t()
-  def build(pipeline_config, cli_args \\ []) do
-    input = %Pix.Pipeline.Spec.Input{args: args(pipeline_config, cli_args)}
-    pipeline_config.definition_mod.pipeline_spec(input)
+  def build(pipeline, cli_args \\ []) do
+    input = %Pix.Pipeline.Spec.Input{args: args(pipeline, cli_args)}
+    pipeline.definition_mod.pipeline_spec(input)
   end
 
   @spec args(Pix.Config.pipeline(), cli_args :: [String.t()]) :: Pix.Config.args()
@@ -57,17 +57,17 @@ defmodule Pix.Pipeline do
   end
 
   @spec run(Pix.Config.pipeline(), run_cli_opts()) :: :ok
-  def run(pipeline_config, cli_opts) do
+  def run(pipeline, cli_opts) do
     %{
       from: from,
       default_targets: default_targets,
       default_args: default_args,
       ctx_dir: ctx_dir
-    } = pipeline_config
+    } = pipeline
 
     # Compile the pipeline definition
     cli_args = for {:arg, arg} <- cli_opts, do: arg
-    definition = build(pipeline_config, cli_args)
+    definition = build(pipeline, cli_args)
 
     # Pipeline targets
     targets = resolve_run_targets(definition, default_targets, cli_opts)
@@ -94,16 +94,16 @@ defmodule Pix.Pipeline do
   end
 
   @spec shell(Pix.Config.pipeline_alias(), Pix.Config.pipeline(), shell_cli_opts(), [String.t()]) :: :ok
-  def shell(pipeline_alias, pipeline_config, cli_opts, cmd_args) do
+  def shell(pipeline_alias, pipeline, cli_opts, cmd_args) do
     %{
       from: from,
       default_args: default_args,
       ctx_dir: ctx_dir,
       definition_mod: definition_mod
-    } = pipeline_config
+    } = pipeline
 
     cli_args = for {:arg, arg} <- cli_opts, do: arg
-    definition = build(pipeline_config, cli_args)
+    definition = build(pipeline, cli_args)
     validate_shell_capability!(definition_mod, pipeline_alias)
 
     shell_from_target = Keyword.get(cli_opts, :target, :default)

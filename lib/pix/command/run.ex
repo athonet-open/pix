@@ -18,17 +18,17 @@ defmodule Pix.Command.Run do
   def cmd(user_settings, config, argv) do
     {cli_opts, args} = Pix.Helper.option_parser_parse!(argv, strict: @cli_args)
     cli_opts = Keyword.merge(user_settings.command.run.cli_opts, cli_opts)
-    config_pipelines = config.pipelines
+    pipelines = config.pipelines
 
     validate_run_cli_opts!(cli_opts)
 
     case args do
-      [pipeline_alias] when is_map_key(config_pipelines, pipeline_alias) ->
-        Pix.Pipeline.run(config_pipelines[pipeline_alias], cli_opts)
+      [pipeline_alias] when is_map_key(pipelines, pipeline_alias) ->
+        Pix.Pipeline.run(pipelines[pipeline_alias], cli_opts)
 
       [unknown_pipeline_alias] ->
         Pix.Report.error("Unknown pipeline #{inspect(unknown_pipeline_alias)}\n")
-        Pix.Report.error("Available pipelines #{inspect(Map.keys(config_pipelines))})\n")
+        Pix.Report.error("Available pipelines #{inspect(Map.keys(pipelines))})\n")
         System.halt(1)
 
       _ ->

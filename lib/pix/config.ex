@@ -118,14 +118,14 @@ defmodule Pix.Config do
 
     # Map pipeline configurations to their implementations
     pipelines =
-      Map.new(pix_exs.pipelines, fn {alias_, config} ->
-        {ctx_dir, definition_mod} = require_definition(config.from)
+      Map.new(pix_exs.pipelines, fn {alias_, pipeline} ->
+        {ctx_dir, definition_mod} = require_definition(pipeline.from)
 
         {alias_,
          %{
-           from: config.from,
-           default_args: Map.get(config, :default_args, %{}),
-           default_targets: Map.get(config, :default_targets, []),
+           from: pipeline.from,
+           default_args: Map.get(pipeline, :default_args, %{}),
+           default_targets: Map.get(pipeline, :default_targets, []),
            ctx_dir: ctx_dir,
            definition_mod: definition_mod
          }}

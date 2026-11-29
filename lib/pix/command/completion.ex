@@ -24,8 +24,8 @@ defmodule Pix.Command.Completion do
     case argv do
       ["pipeline"] ->
         config.pipelines
-        |> Enum.map_join("\n", fn {pipeline_alias, pipeline_config} ->
-          [description | _] = Pix.Pipeline.build(pipeline_config).description |> String.split("\n")
+        |> Enum.map_join("\n", fn {pipeline_alias, pipeline} ->
+          [description | _] = Pix.Pipeline.build(pipeline).description |> String.split("\n")
           "#{pipeline_alias}\t#{description}"
         end)
         |> IO.puts()

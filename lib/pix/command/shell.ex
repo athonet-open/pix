@@ -13,15 +13,15 @@ defmodule Pix.Command.Shell do
   def cmd(user_settings, config, argv) do
     {cli_opts, args} = Pix.Helper.option_parser_parse!(argv, strict: @cli_args)
     cli_opts = Keyword.merge(user_settings.command.shell.cli_opts, cli_opts)
-    config_pipelines = config.pipelines
+    pipelines = config.pipelines
 
     case args do
-      [pipeline_alias | cmd_args] when is_map_key(config_pipelines, pipeline_alias) ->
-        Pix.Pipeline.shell(pipeline_alias, config_pipelines[pipeline_alias], cli_opts, cmd_args)
+      [pipeline_alias | cmd_args] when is_map_key(pipelines, pipeline_alias) ->
+        Pix.Pipeline.shell(pipeline_alias, pipelines[pipeline_alias], cli_opts, cmd_args)
 
       [unknown_pipeline_alias | _] ->
         Pix.Report.error("Unknown pipeline #{inspect(unknown_pipeline_alias)}\n")
-        Pix.Report.error("Available pipelines #{inspect(config_pipelines |> Map.keys() |> Enum.sort())})\n")
+        Pix.Report.error("Available pipelines #{inspect(pipelines |> Map.keys() |> Enum.sort())})\n")
         System.halt(1)
 
       _ ->

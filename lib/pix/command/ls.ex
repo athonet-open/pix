@@ -9,18 +9,18 @@ defmodule Pix.Command.Ls do
     cli_opts = Keyword.merge(user_settings.command.ls.cli_opts, cli_opts)
     verbose? = Keyword.get(cli_opts, :verbose, false)
     hidden? = Keyword.get(cli_opts, :hidden, false)
-    config_pipelines = config.pipelines
+    pipelines = config.pipelines
 
-    config_pipelines =
+    pipelines =
       case args do
-        [pipeline_alias] when is_map_key(config_pipelines, pipeline_alias) ->
-          Map.take(config_pipelines, [pipeline_alias])
+        [pipeline_alias] when is_map_key(pipelines, pipeline_alias) ->
+          Map.take(pipelines, [pipeline_alias])
 
         _ ->
-          config_pipelines
+          pipelines
       end
 
-    display_pipelines(config_pipelines, verbose?, hidden?)
+    display_pipelines(pipelines, verbose?, hidden?)
 
     :ok
   end

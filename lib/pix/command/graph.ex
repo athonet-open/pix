@@ -7,11 +7,11 @@ defmodule Pix.Command.Graph do
   def cmd(user_settings, config, argv) do
     {cli_opts, args} = Pix.Helper.option_parser_parse!(argv, strict: @cli_args)
     cli_opts = Keyword.merge(user_settings.command.graph.cli_opts, cli_opts)
-    config_pipelines = config.pipelines
+    pipelines = config.pipelines
 
     case args do
-      [pipeline_alias] when is_map_key(config_pipelines, pipeline_alias) ->
-        definition = Pix.Pipeline.build(config_pipelines[pipeline_alias])
+      [pipeline_alias] when is_map_key(pipelines, pipeline_alias) ->
+        definition = Pix.Pipeline.build(pipelines[pipeline_alias])
 
         case cli_opts[:format] do
           format when format in [nil, "pretty"] ->
@@ -23,7 +23,7 @@ defmodule Pix.Command.Graph do
 
       [unknown_pipeline_alias] ->
         Pix.Report.error("Unknown pipeline #{inspect(unknown_pipeline_alias)}\n")
-        Pix.Report.error("Available pipelines #{inspect(config_pipelines |> Map.keys() |> Enum.sort())})\n")
+        Pix.Report.error("Available pipelines #{inspect(pipelines |> Map.keys() |> Enum.sort())})\n")
         System.halt(1)
 
       _ ->
