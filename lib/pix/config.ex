@@ -57,7 +57,7 @@ defmodule Pix.Config do
   @typedoc "Git-hosted pipeline source. `:ref` selects a branch/tag/commit, `:sub_dir` narrows to a subdirectory."
   @type from_git() :: %{
           :git => String.t(),
-          optional(:ref) => String.t(),
+          :ref => String.t(),
           optional(:sub_dir) => Path.t()
         }
 
@@ -89,10 +89,17 @@ defmodule Pix.Config do
     Path.join([checkout_base_dir(), repo, ref])
   end
 
-  @spec validate_pix_exs(map()) :: pix_exs()
+  @spec validate_pix_exs(term()) :: pix_exs()
   defp validate_pix_exs(pix_exs) do
-    # TODO
-    pix_exs
+    case Pix.Config.Validator.errors(pix_exs) do
+      [] ->
+        pix_exs
+
+      errors ->
+        Pix.Report.error("Invalid project manifest .pix.exs:\n")
+        Enum.each(errors, &Pix.Report.error("  - #{&1}\n"))
+        System.halt(1)
+    end
   end
 
   @spec require_pipelines(pix_exs()) :: t()
