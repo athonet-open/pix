@@ -16,11 +16,11 @@ defmodule Pix.Command.Shell do
     pipelines = config.pipelines
 
     case args do
-      [pipeline_alias | cmd_args] when is_map_key(pipelines, pipeline_alias) ->
-        Pix.Pipeline.shell(pipeline_alias, pipelines[pipeline_alias], cli_opts, cmd_args)
+      [pipeline_name | cmd_args] when is_map_key(pipelines, pipeline_name) ->
+        Pix.Pipeline.shell(pipeline_name, pipelines[pipeline_name], cli_opts, cmd_args)
 
-      [unknown_pipeline_alias | _] ->
-        Pix.Report.error("Unknown pipeline #{inspect(unknown_pipeline_alias)}\n")
+      [unknown_pipeline_name | _] ->
+        Pix.Report.error("Unknown pipeline #{inspect(unknown_pipeline_name)}\n")
         Pix.Report.error("Available pipelines #{inspect(pipelines |> Map.keys() |> Enum.sort())})\n")
         System.halt(1)
 

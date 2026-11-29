@@ -13,8 +13,8 @@ defmodule Pix.Command.Ls do
 
     pipelines =
       case args do
-        [pipeline_alias] when is_map_key(pipelines, pipeline_alias) ->
-          Map.take(pipelines, [pipeline_alias])
+        [pipeline_name] when is_map_key(pipelines, pipeline_name) ->
+          Map.take(pipelines, [pipeline_name])
 
         _ ->
           pipelines
@@ -30,8 +30,8 @@ defmodule Pix.Command.Ls do
 
     pipelines = Enum.sort_by(pipelines, &elem(&1, 0))
 
-    for {alias_, pipeline} <- pipelines do
-      display_pipeline_header(alias_)
+    for {pipeline_name, pipeline} <- pipelines do
+      display_pipeline_header(pipeline_name)
 
       if verbose? do
         definition = Pix.Pipeline.build(pipeline)
@@ -42,9 +42,9 @@ defmodule Pix.Command.Ls do
     end
   end
 
-  defp display_pipeline_header(alias_) do
-    IO.puts(IO.ANSI.format([:bright, "📦 #{alias_}"]))
-    IO.puts(String.duplicate("─", String.length(alias_) + 4))
+  defp display_pipeline_header(pipeline_name) do
+    IO.puts(IO.ANSI.format([:bright, "📦 #{pipeline_name}"]))
+    IO.puts(String.duplicate("─", String.length(pipeline_name) + 4))
     IO.puts("")
   end
 

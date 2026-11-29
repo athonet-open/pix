@@ -24,20 +24,20 @@ defmodule Pix.Command.Completion do
     case argv do
       ["pipeline"] ->
         config.pipelines
-        |> Enum.map_join("\n", fn {pipeline_alias, pipeline} ->
+        |> Enum.map_join("\n", fn {pipeline_name, pipeline} ->
           [description | _] = Pix.Pipeline.build(pipeline).description |> String.split("\n")
-          "#{pipeline_alias}\t#{description}"
+          "#{pipeline_name}\t#{description}"
         end)
         |> IO.puts()
 
-      ["target", pipeline] ->
-        Pix.Pipeline.build(config.pipelines[pipeline]).stages
+      ["target", pipeline_name] ->
+        Pix.Pipeline.build(config.pipelines[pipeline_name]).stages
         |> Enum.reject(& &1.private)
         |> Enum.map_join("\n", &"#{&1.stage}\t#{&1.description}")
         |> IO.puts()
 
-      ["arg", pipeline, target] ->
-        Pix.Pipeline.build(config.pipelines[pipeline]).stages
+      ["arg", pipeline_name, target] ->
+        Pix.Pipeline.build(config.pipelines[pipeline_name]).stages
         |> Enum.reject(& &1.private)
         |> Enum.find(&(&1.stage == target))
         |> then(& &1.args_)

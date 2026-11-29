@@ -23,11 +23,11 @@ defmodule Pix.Command.Run do
     validate_run_cli_opts!(cli_opts)
 
     case args do
-      [pipeline_alias] when is_map_key(pipelines, pipeline_alias) ->
-        Pix.Pipeline.run(pipelines[pipeline_alias], cli_opts)
+      [pipeline_name] when is_map_key(pipelines, pipeline_name) ->
+        Pix.Pipeline.run(pipelines[pipeline_name], cli_opts)
 
-      [unknown_pipeline_alias] ->
-        Pix.Report.error("Unknown pipeline #{inspect(unknown_pipeline_alias)}\n")
+      [unknown_pipeline_name] ->
+        Pix.Report.error("Unknown pipeline #{inspect(unknown_pipeline_name)}\n")
         Pix.Report.error("Available pipelines #{inspect(Map.keys(pipelines))})\n")
         System.halt(1)
 

@@ -9,7 +9,7 @@ defmodule Pix.Config do
   @typedoc false
   @type t() :: %{
           pipelines: %{
-            pipeline_alias() => pipeline()
+            pipeline_name() => pipeline()
           }
         }
 
@@ -25,7 +25,7 @@ defmodule Pix.Config do
   @typedoc "Raw project configuration as declared in `.pix.exs`."
   @type pix_exs() :: %{
           pipelines: %{
-            pipeline_alias() => pix_exs_pipeline()
+            pipeline_name() => pix_exs_pipeline()
           }
         }
 
@@ -37,7 +37,7 @@ defmodule Pix.Config do
         }
 
   @typedoc "User-chosen name that identifies a pipeline within a project."
-  @type pipeline_alias :: String.t()
+  @type pipeline_name :: String.t()
 
   @typedoc "Target CPU architecture or `:noarch`."
   @type arch() :: :noarch | supported_arch()
@@ -118,10 +118,10 @@ defmodule Pix.Config do
 
     # Map pipeline configurations to their implementations
     pipelines =
-      Map.new(pix_exs.pipelines, fn {alias_, pipeline} ->
+      Map.new(pix_exs.pipelines, fn {pipeline_name, pipeline} ->
         {ctx_dir, definition_mod} = require_definition(pipeline.from)
 
-        {alias_,
+        {pipeline_name,
          %{
            from: pipeline.from,
            default_args: Map.get(pipeline, :default_args, %{}),
@@ -135,11 +135,11 @@ defmodule Pix.Config do
   end
 
   @spec git_pipeline?({String.t(), map()}) :: boolean()
-  defp git_pipeline?({_alias, %{from: %{git: _}}}), do: true
+  defp git_pipeline?({_pipeline_name, %{from: %{git: _}}}), do: true
   defp git_pipeline?(_), do: false
 
   @spec extract_git_info({String.t(), map()}) :: %{uri: String.t(), ref: String.t()}
-  defp extract_git_info({_alias, %{from: %{git: uri, ref: ref}}}) do
+  defp extract_git_info({_pipeline_name, %{from: %{git: uri, ref: ref}}}) do
     %{uri: uri, ref: ref}
   end
 

@@ -32,20 +32,20 @@ defmodule Pix.Command.Cache do
   defp info(config) do
     Pix.Report.info("\nPIPELINES:\n")
 
-    for {pipeline_alias, pipeline} <- config.pipelines do
+    for {pipeline_name, pipeline} <- config.pipelines do
       case pipeline do
         %{from: %{git: repo, ref: ref}} ->
           checkout_dir = Pix.Config.pipeline_checkout_dir(repo, ref)
 
           # credo:disable-for-next-line Credo.Check.Refactor.Nesting
           if File.dir?(checkout_dir) do
-            Pix.Report.info("  - #{pipeline_alias}: git pipeline #{repo}@#{ref}\n    CACHED #{checkout_dir}\n")
+            Pix.Report.info("  - #{pipeline_name}: git pipeline #{repo}@#{ref}\n    CACHED #{checkout_dir}\n")
           else
-            Pix.Report.info("  - #{pipeline_alias}: git pipeline #{repo}@#{ref}\n    NOT CACHED\n")
+            Pix.Report.info("  - #{pipeline_name}: git pipeline #{repo}@#{ref}\n    NOT CACHED\n")
           end
 
         %{from: %{path: _} = from} ->
-          Pix.Report.info("  - #{pipeline_alias}: local pipeline #{inspect(from)}\n")
+          Pix.Report.info("  - #{pipeline_name}: local pipeline #{inspect(from)}\n")
       end
     end
 
@@ -79,29 +79,29 @@ defmodule Pix.Command.Cache do
   end
 
   @spec git_pipelines_by_repo(Pix.Config.t()) ::
-          %{{String.t(), String.t()} => [Pix.Config.pipeline_alias()]}
+          %{{String.t(), String.t()} => [Pix.Config.pipeline_name()]}
   defp git_pipelines_by_repo(config) do
     config.pipelines
     |> Enum.flat_map(fn
-      {pipeline_alias, %{from: %{git: repo, ref: ref}}} -> [{{repo, ref}, pipeline_alias}]
+      {pipeline_name, %{from: %{git: repo, ref: ref}}} -> [{{repo, ref}, pipeline_name}]
       _ -> []
     end)
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
   end
 
-  @spec update_pipeline({{String.t(), String.t()}, [Pix.Config.pipeline_alias()]}) :: String.t()
-  defp update_pipeline({{repo, ref}, pipeline_aliases}) do
+  @spec update_pipeline({{String.t(), String.t()}, [Pix.Config.pipeline_name()]}) :: String.t()
+  defp update_pipeline({{repo, ref}, pipeline_names}) do
     checkout_dir = Pix.Config.pipeline_checkout_dir(repo, ref)
-    aliases = Enum.join(pipeline_aliases, ", ")
+    names = Enum.join(pipeline_names, ", ")
 
     if File.dir?(checkout_dir) do
       cmd_opts = [stderr_to_stdout: true, cd: checkout_dir]
       {_, 0} = System.cmd("git", ["fetch", "origin", ref], cmd_opts)
       {_, 0} = System.cmd("git", ["reset", "--hard", "FETCH_HEAD"], cmd_opts)
 
-      "  - #{aliases}: git pipeline #{repo}@#{ref}\n    UPDATED #{checkout_dir}\n"
+      "  - #{names}: git pipeline #{repo}@#{ref}\n    UPDATED #{checkout_dir}\n"
     else
-      "  - #{aliases}: git pipeline #{repo}@#{ref}\n    NOT CACHED\n"
+      "  - #{names}: git pipeline #{repo}@#{ref}\n    NOT CACHED\n"
     end
   end
 
@@ -135,7 +135,7 @@ defmodule Pix.Command.Cache do
           [%{path: String.t(), ref: String.t(), local_sha: String.t(), remote_sha: String.t()}]
   def outdated_pipelines(config) do
     checkout_dirs =
-      for {_alias, %{from: %{git: repo, ref: ref}}} <- config.pipelines, uniq: true do
+      for {_pipeline_name, %{from: %{git: repo, ref: ref}}} <- config.pipelines, uniq: true do
         Pix.Config.pipeline_checkout_dir(repo, ref)
       end
 
@@ -177,13 +177,13 @@ defmodule Pix.Command.Cache do
   defp clear(config) do
     Pix.Report.info("\nClearing remote git pipelines cache...\n")
 
-    for {pipeline_alias, pipeline} <- config.pipelines do
+    for {pipeline_name, pipeline} <- config.pipelines do
       case pipeline do
         %{from: %{git: repo, ref: ref}} ->
           checkout_dir = Pix.Config.pipeline_checkout_dir(repo, ref)
 
           File.rm_rf!(checkout_dir)
-          Pix.Report.info("  - #{pipeline_alias}: git pipeline #{repo}@#{ref}\n    CLEARED #{checkout_dir}\n")
+          Pix.Report.info("  - #{pipeline_name}: git pipeline #{repo}@#{ref}\n    CLEARED #{checkout_dir}\n")
 
         _ ->
           :ok

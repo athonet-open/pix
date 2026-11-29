@@ -13,6 +13,10 @@ A repository that declares its pipelines in a `.pix.exs` file.
 A named entry in `.pix.exs` that selects a pipeline source and sets its default args and default targets. The `pix` commands take a pipeline as their argument. Many pipelines can use the same pipeline definition.
 _Avoid_: pipeline alias, pipeline entry
 
+**Pipeline name**:
+The key of a pipeline in `.pix.exs`. It identifies the pipeline within the project.
+_Avoid_: alias
+
 **Pipeline source**:
 The location of a pipeline definition: a local path or a git repository at a ref, with an optional sub-directory that contains `pipeline.exs`.
 _Avoid_: from
