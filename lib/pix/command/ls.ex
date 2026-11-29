@@ -34,9 +34,9 @@ defmodule Pix.Command.Ls do
       display_pipeline_header(alias_)
 
       if verbose? do
-        built_pipeline = Pix.Pipeline.build(pipeline)
-        display_pipeline_details(pipeline, built_pipeline)
-        display_pipeline_targets(pipeline, built_pipeline, hidden?)
+        definition = Pix.Pipeline.build(pipeline)
+        display_pipeline_details(pipeline, definition)
+        display_pipeline_targets(pipeline, definition, hidden?)
         IO.puts("")
       end
     end
@@ -48,7 +48,7 @@ defmodule Pix.Command.Ls do
     IO.puts("")
   end
 
-  defp display_pipeline_details(%{pipeline_mod: mod, default_args: args}, pipeline) do
+  defp display_pipeline_details(%{definition_mod: mod, default_args: args}, definition) do
     if args != %{} do
       IO.puts("📝 Default Arguments:")
       display_args(args, "   ")
@@ -57,7 +57,7 @@ defmodule Pix.Command.Ls do
 
     IO.puts("📝 Description:")
 
-    pipeline.description
+    definition.description
     |> String.trim()
     |> String.split("\n")
     |> Enum.each(&IO.puts("   #{IO.ANSI.format([:faint, &1])}"))
@@ -69,13 +69,13 @@ defmodule Pix.Command.Ls do
     IO.puts("")
   end
 
-  defp display_pipeline_targets(%{default_targets: defaults}, pipeline, hidden?) do
+  defp display_pipeline_targets(%{default_targets: defaults}, definition, hidden?) do
     IO.puts("🎯 Default Targets: #{IO.ANSI.format([:faint, :green, inspect(defaults)])}")
     IO.puts("")
     IO.puts("📋 Targets:")
     IO.puts("")
 
-    for stage <- pipeline.stages, hidden? or not stage.private do
+    for stage <- definition.stages, hidden? or not stage.private do
       display_stage(stage)
     end
   end

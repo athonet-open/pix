@@ -6,11 +6,11 @@ defmodule Pix.Pipeline.Graph do
   @type t() :: [edge() | gnode()]
 
   @spec get(Pix.Pipeline.SDK.t()) :: t()
-  def get(%Pix.Pipeline.SDK{} = pipeline) do
-    stage_nodes = for stage <- pipeline.stages, do: stage.stage
+  def get(%Pix.Pipeline.SDK{} = definition) do
+    stage_nodes = for stage <- definition.stages, do: stage.stage
 
     stage_deps_edges =
-      for stage <- pipeline.stages, instruction <- stage.instructions, uniq: true do
+      for stage <- definition.stages, instruction <- stage.instructions, uniq: true do
         case instruction do
           {"FROM", _from_opts, [from_arg]} ->
             [depends_from | _] = from_arg |> String.split(" ")

@@ -11,14 +11,14 @@ defmodule Pix.Command.Graph do
 
     case args do
       [pipeline_alias] when is_map_key(config_pipelines, pipeline_alias) ->
-        pipeline = Pix.Pipeline.build(config_pipelines[pipeline_alias])
+        definition = Pix.Pipeline.build(config_pipelines[pipeline_alias])
 
         case cli_opts[:format] do
           format when format in [nil, "pretty"] ->
-            display_graph(pipeline)
+            display_graph(definition)
 
           "dot" ->
-            export_dot(pipeline)
+            export_dot(definition)
         end
 
       [unknown_pipeline_alias] ->
@@ -34,8 +34,8 @@ defmodule Pix.Command.Graph do
     :ok
   end
 
-  defp export_dot(pipeline) do
-    dag = Pix.Pipeline.Graph.get(pipeline)
+  defp export_dot(definition) do
+    dag = Pix.Pipeline.Graph.get(definition)
 
     dot = [
       "strict digraph {\n",
@@ -60,8 +60,8 @@ defmodule Pix.Command.Graph do
     end
   end
 
-  defp display_graph(pipeline) do
-    dag = Pix.Pipeline.Graph.get(pipeline)
+  defp display_graph(definition) do
+    dag = Pix.Pipeline.Graph.get(definition)
     roots = Pix.Pipeline.Graph.roots(dag)
     adj_list = Pix.Pipeline.Graph.adjacency_list(dag)
 
@@ -88,7 +88,7 @@ defmodule Pix.Command.Graph do
 
     Pix.Report.info("\nPipeline graph:\n\n")
 
-    IO.puts(IO.ANSI.format([:bright, pipeline.name]))
+    IO.puts(IO.ANSI.format([:bright, definition.name]))
 
     last_root = List.last(roots)
 

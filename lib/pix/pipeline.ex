@@ -27,7 +27,7 @@ defmodule Pix.Pipeline do
   @spec build(Pix.Config.pipeline(), cli_args :: [String.t()]) :: Pix.Pipeline.SDK.t()
   def build(pipeline_config, cli_args \\ []) do
     input = %Pix.Pipeline.Spec.Input{args: args(pipeline_config, cli_args)}
-    pipeline_config.pipeline_mod.pipeline_spec(input)
+    pipeline_config.definition_mod.pipeline_spec(input)
   end
 
   @spec args(Pix.Config.pipeline(), cli_args :: [String.t()]) :: Pix.Config.args()
@@ -65,21 +65,21 @@ defmodule Pix.Pipeline do
       ctx_dir: ctx_dir
     } = pipeline_config
 
-    # Compile the pipeline
+    # Compile the pipeline definition
     cli_args = for {:arg, arg} <- cli_opts, do: arg
-    pipeline = build(pipeline_config, cli_args)
+    definition = build(pipeline_config, cli_args)
 
     # Pipeline targets
-    targets = resolve_run_targets(pipeline, default_targets, cli_opts)
-    validate_run_targets!(pipeline, targets)
-    pipeline_target = "#{pipeline.name}.pipeline"
+    targets = resolve_run_targets(definition, default_targets, cli_opts)
+    validate_run_targets!(definition, targets)
+    pipeline_target = "#{definition.name}.pipeline"
 
     # Create combined Dockerfile
-    pipeline_dockerfile = build_run_pipeline_dockerfile(pipeline, pipeline_target, targets)
-    dockerfile_path = write_pipeline_files(pipeline_dockerfile, pipeline.dockerignore)
+    pipeline_dockerfile = build_run_pipeline_dockerfile(definition, pipeline_target, targets)
+    dockerfile_path = write_pipeline_files(pipeline_dockerfile, definition.dockerignore)
 
     # Run the build
-    build_opts = run_build_options(cli_opts, pipeline, pipeline_target, from, ctx_dir, default_args)
+    build_opts = run_build_options(cli_opts, definition, pipeline_target, from, ctx_dir, default_args)
     execute_run_build(build_opts, dockerfile_path, cli_opts, targets)
 
     if Keyword.has_key?(cli_opts, :save) do
@@ -99,22 +99,22 @@ defmodule Pix.Pipeline do
       from: from,
       default_args: default_args,
       ctx_dir: ctx_dir,
-      pipeline_mod: pipeline_mod
+      definition_mod: definition_mod
     } = pipeline_config
 
     cli_args = for {:arg, arg} <- cli_opts, do: arg
-    pipeline = build(pipeline_config, cli_args)
-    validate_shell_capability!(pipeline_mod, pipeline_alias)
+    definition = build(pipeline_config, cli_args)
+    validate_shell_capability!(definition_mod, pipeline_alias)
 
     shell_from_target = Keyword.get(cli_opts, :target, :default)
-    validate_shell_target!(pipeline_alias, pipeline, shell_from_target)
+    validate_shell_target!(pipeline_alias, definition, shell_from_target)
 
-    shell_target = "#{pipeline.name}.shell"
+    shell_target = "#{definition.name}.shell"
     shell_docker_image = shell_docker_image(pipeline_alias)
 
     # Build shell image
-    pipeline = pipeline_mod.shell(pipeline, shell_target, shell_from_target)
-    dockerfile_path = write_pipeline_files(Pix.Pipeline.SDK.dump(pipeline), pipeline.dockerignore)
+    definition = definition_mod.shell(definition, shell_target, shell_from_target)
+    dockerfile_path = write_pipeline_files(Pix.Pipeline.SDK.dump(definition), definition.dockerignore)
 
     build_opts =
       shell_build_options(cli_opts, shell_target, shell_docker_image, from, ctx_dir, default_args, dockerfile_path)
@@ -128,11 +128,11 @@ defmodule Pix.Pipeline do
   end
 
   @spec resolve_run_targets(Pix.Pipeline.SDK.t(), [String.t()], run_cli_opts()) :: [String.t()]
-  defp resolve_run_targets(pipeline, default_targets, cli_opts) do
+  defp resolve_run_targets(definition, default_targets, cli_opts) do
     case {cli_opts[:target], default_targets} do
       {nil, []} ->
         Pix.Report.error("The pipeline has no default targets, select a target with --target\n")
-        Pix.Report.error("Available run targets #{inspect(pipeline_targets(pipeline, :public))}\n")
+        Pix.Report.error("Available run targets #{inspect(definition_targets(definition, :public))}\n")
         System.halt(1)
 
       {nil, default_targets} ->
@@ -144,8 +144,8 @@ defmodule Pix.Pipeline do
   end
 
   @spec validate_run_targets!(Pix.Pipeline.SDK.t(), [String.t()]) :: :ok
-  defp validate_run_targets!(pipeline, targets) do
-    known_public_targets = pipeline_targets(pipeline, :public)
+  defp validate_run_targets!(definition, targets) do
+    known_public_targets = definition_targets(definition, :public)
 
     for target <- targets do
       if target not in known_public_targets do
@@ -159,24 +159,24 @@ defmodule Pix.Pipeline do
   end
 
   @spec build_run_pipeline_dockerfile(Pix.Pipeline.SDK.t(), String.t(), [String.t()]) :: String.t()
-  defp build_run_pipeline_dockerfile(pipeline, pipeline_target, targets) do
-    pipeline = Pix.Pipeline.SDK.stage(pipeline, pipeline_target, from: "scratch", private: true)
+  defp build_run_pipeline_dockerfile(definition, pipeline_target, targets) do
+    definition = Pix.Pipeline.SDK.stage(definition, pipeline_target, from: "scratch", private: true)
 
-    pipeline =
+    definition =
       for target_id <- targets,
-          stage = Enum.find(pipeline.stages, &(&1.stage == target_id)),
+          stage = Enum.find(definition.stages, &(&1.stage == target_id)),
           outputs = if(stage.outputs == [], do: [nil], else: stage.outputs),
           output <- outputs,
-          reduce: pipeline do
-        pipeline ->
+          reduce: definition do
+        definition ->
           if output do
-            Pix.Pipeline.SDK.copy(pipeline, output, "/#{Path.basename(output)}", from: target_id)
+            Pix.Pipeline.SDK.copy(definition, output, "/#{Path.basename(output)}", from: target_id)
           else
-            Pix.Pipeline.SDK.copy(pipeline, "/pix.nothing*", "/", from: target_id)
+            Pix.Pipeline.SDK.copy(definition, "/pix.nothing*", "/", from: target_id)
           end
       end
 
-    Pix.Pipeline.SDK.dump(pipeline)
+    Pix.Pipeline.SDK.dump(definition)
   end
 
   @spec write_pipeline_files(String.t(), [String.t()]) :: Path.t()
@@ -191,9 +191,9 @@ defmodule Pix.Pipeline do
 
   @spec run_build_options(run_cli_opts(), Pix.Pipeline.SDK.t(), String.t(), Pix.Config.from(), Path.t(), map()) ::
           Pix.Docker.opts()
-  defp run_build_options(cli_opts, pipeline, pipeline_target, from, ctx_dir, default_args) do
+  defp run_build_options(cli_opts, definition, pipeline_target, from, ctx_dir, default_args) do
     no_cache_filter_opts =
-      for(%{cache: false, stage: stage} <- pipeline.stages, do: {:no_cache_filter, stage}) ++
+      for(%{cache: false, stage: stage} <- definition.stages, do: {:no_cache_filter, stage}) ++
         for {:no_cache_filter, filter} <- cli_opts, do: {:no_cache_filter, filter}
 
     secret_opts = for {:secret, secret} <- cli_opts, do: {:secret, secret}
@@ -316,8 +316,8 @@ defmodule Pix.Pipeline do
   end
 
   @spec validate_shell_capability!(module(), Pix.Config.pipeline_alias()) :: :ok
-  defp validate_shell_capability!(pipeline_mod, pipeline_alias) do
-    unless function_exported?(pipeline_mod, :shell, 3) do
+  defp validate_shell_capability!(definition_mod, pipeline_alias) do
+    unless function_exported?(definition_mod, :shell, 3) do
       Pix.Report.error("Pipeline #{pipeline_alias} does not provide a shell\n")
       System.halt(1)
     end
@@ -326,8 +326,8 @@ defmodule Pix.Pipeline do
   end
 
   @spec validate_shell_target!(Pix.Config.pipeline_alias(), Pix.Pipeline.SDK.t(), :default | String.t()) :: :ok
-  defp validate_shell_target!(pipeline_alias, pipeline, shell_from_target) do
-    known_targets = pipeline_targets(pipeline, :all)
+  defp validate_shell_target!(pipeline_alias, definition, shell_from_target) do
+    known_targets = definition_targets(definition, :all)
 
     if shell_from_target not in [:default | known_targets] do
       Pix.Report.error("Pipeline #{pipeline_alias} does not define a #{shell_from_target} target\n")
@@ -414,15 +414,15 @@ defmodule Pix.Pipeline do
     :ok
   end
 
-  @spec pipeline_targets(Pix.Pipeline.SDK.t(), visibility :: :all | :public) :: [String.t()]
-  defp pipeline_targets(pipeline, visibility) do
+  @spec definition_targets(Pix.Pipeline.SDK.t(), visibility :: :all | :public) :: [String.t()]
+  defp definition_targets(definition, visibility) do
     filter_stage =
       case visibility do
         :all -> Access.all()
         :public -> Access.filter(&(not &1.private))
       end
 
-    get_in(pipeline, [Access.key!(:stages), filter_stage, Access.key!(:stage)])
+    get_in(definition, [Access.key!(:stages), filter_stage, Access.key!(:stage)])
   end
 
   @spec pipeline_envs(target :: String.t(), Pix.Config.from()) :: Pix.Docker.opts()

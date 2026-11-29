@@ -19,7 +19,7 @@ defmodule Pix.Config do
           default_args: args(),
           default_targets: [String.t()],
           ctx_dir: Path.t(),
-          pipeline_mod: module()
+          definition_mod: module()
         }
 
   @typedoc "Raw project configuration as declared in `.pix.exs`."
@@ -119,7 +119,7 @@ defmodule Pix.Config do
     # Map pipeline configurations to their implementations
     pipelines =
       Map.new(pix_exs.pipelines, fn {alias_, config} ->
-        {ctx_dir, pipeline_mod} = require_pipeline_from(config.from)
+        {ctx_dir, definition_mod} = require_definition(config.from)
 
         {alias_,
          %{
@@ -127,7 +127,7 @@ defmodule Pix.Config do
            default_args: Map.get(config, :default_args, %{}),
            default_targets: Map.get(config, :default_targets, []),
            ctx_dir: ctx_dir,
-           pipeline_mod: pipeline_mod
+           definition_mod: definition_mod
          }}
       end)
 
@@ -169,8 +169,8 @@ defmodule Pix.Config do
     :ok
   end
 
-  @spec require_pipeline_from(from()) :: {ctx_dir :: Path.t(), pipeline_mod :: Pix.Pipeline.Project.t()}
-  defp require_pipeline_from(from) do
+  @spec require_definition(from()) :: {ctx_dir :: Path.t(), definition_mod :: Pix.Pipeline.Project.t()}
+  defp require_definition(from) do
     ctx_dir =
       case from do
         %{path: path} -> path
@@ -186,8 +186,8 @@ defmodule Pix.Config do
       System.halt(1)
     end
 
-    pipeline_mod = Pix.Helper.compile_file(pipeline_exs_path)
+    definition_mod = Pix.Helper.compile_file(pipeline_exs_path)
 
-    {ctx_dir, pipeline_mod}
+    {ctx_dir, definition_mod}
   end
 end
