@@ -29,7 +29,7 @@ defmodule Pix.Config do
           }
         }
 
-  @typedoc "Raw pipeline entry as declared in `.pix.exs` before resolution."
+  @typedoc "Raw pipeline as declared in `.pix.exs` before resolution."
   @type pix_exs_pipeline() :: %{
           from: from_path() | from_git(),
           default_args: args(),

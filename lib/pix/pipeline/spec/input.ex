@@ -2,7 +2,7 @@ defmodule Pix.Pipeline.Spec.Input do
   @moduledoc """
   The input of the `c:Pix.Pipeline.Project.pipeline_spec/1` callback.
 
-  - `:args` - the arguments of the pipeline: the `default_args` of the pipeline alias, the Pix builtins
+  - `:args` - the arguments of the pipeline: the `default_args` of the pipeline in `.pix.exs`, the Pix builtins
     (`PIX_*`, except `PIX_PIPELINE_TARGET`) and, for `pix run` and `pix shell`, the `--arg` values of
     the command line, which take precedence.
   """

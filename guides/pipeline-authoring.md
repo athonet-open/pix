@@ -93,7 +93,7 @@ The `c:Pix.Pipeline.Project.pipeline_spec/1` callback receives a `Pix.Pipeline.S
 Its `:args` field holds the arguments of the pipeline, so the Dockerfile can be built dynamically
 from them:
 
-- the `default_args` of the pipeline alias in `.pix.exs`,
+- the `default_args` of the pipeline in `.pix.exs`,
 - the built-in variables (see below), except `PIX_PIPELINE_TARGET`, which depends on the
   generated pipeline,
 - for `pix run` and `pix shell`, the `--arg` values of the command line, which take precedence.

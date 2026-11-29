@@ -7,34 +7,34 @@ Pix runs pipelines: Docker multistage builds that are defined in Elixir and exec
 ### Project
 
 **Project**:
-A repository that declares its pipeline aliases in a `.pix.exs` file.
+A repository that declares its pipelines in a `.pix.exs` file.
 
-**Pipeline alias**:
-A named configuration in `.pix.exs` that selects a pipeline source and sets its default args and default targets. The `pix` commands take a pipeline alias as their argument. Many pipeline aliases can use the same pipeline.
-_Avoid_: pipeline (for this concept), pipeline entry, pipeline name
+**Pipeline**:
+A named entry in `.pix.exs` that selects a pipeline source and sets its default args and default targets. The `pix` commands take a pipeline as their argument. Many pipelines can use the same pipeline definition.
+_Avoid_: pipeline alias, pipeline entry
 
 **Pipeline source**:
-The location of a pipeline: a local path or a git repository at a ref, with an optional sub-directory that contains `pipeline.exs`.
+The location of a pipeline definition: a local path or a git repository at a ref, with an optional sub-directory that contains `pipeline.exs`.
 _Avoid_: from
 
 **Default args**:
-The build arguments that a pipeline alias gives to its pipeline.
+The build arguments that a pipeline gives to its pipeline definition.
 
 **Default targets**:
-The targets that `pix run` runs for a pipeline alias when the user gives no target. A pipeline alias can have no default targets.
+The targets that `pix run` runs for a pipeline when the user gives no target. A pipeline can have no default targets.
 
-### Pipeline
+### Pipeline definition
 
-**Pipeline**:
-The definition of a Docker multistage build in a `pipeline.exs` file, written with `Pix.Pipeline.SDK`.
-_Avoid_: pipeline definition (when "pipeline" is sufficient), pipeline alias
+**Pipeline definition**:
+The Docker multistage build in a `pipeline.exs` file, written with `Pix.Pipeline.SDK`.
+_Avoid_: pipeline (for this concept)
 
-**Pipeline name**:
-The name that a pipeline gives itself as the first argument of `pipeline/2`. Pix uses it to name the stages and images that Pix generates. It is not a prefix of the author's stage names.
-_Avoid_: name, pipeline alias
+**Definition name**:
+The name that a pipeline definition gives itself as the first argument of `pipeline/2`. Pix uses it to name the stages and images that Pix generates. It is not a prefix of the author's stage names.
+_Avoid_: pipeline name
 
 **Stage**:
-A named Docker build stage of a pipeline.
+A named Docker build stage of a pipeline definition.
 
 **Target**:
 A stage that is not private. A user can select a target with `--target`.
@@ -43,5 +43,5 @@ A stage that is not private. A user can select a target with `--target`.
 A stage that only other stages can use. A user cannot select it as a target.
 
 **Pipeline context**:
-The root directory of the pipeline source: the local path or the git checkout, without the sub-directory. A pipeline copies its own files from the pipeline context with `pipeline_ctx()`.
+The root directory of the pipeline source: the local path or the git checkout, without the sub-directory. A pipeline definition copies its own files from the pipeline context with `pipeline_ctx()`.
 _Avoid_: pipeline directory, the directory that contains `pipeline.exs`

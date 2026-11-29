@@ -36,7 +36,7 @@ More details in the `Pix.Project` module documentation.
 
 ### The Pipeline definition
 
-A pipeline is a programmatic definition of a Docker multistage build.
+A pipeline definition is a programmatic definition of a Docker multistage build.
 It consists of targets (named Docker build stages) defined in `pipeline.exs` using the `Pix.Pipeline.SDK` module.
 
 More details in the `Pix.Pipeline.SDK` module documentation and the [Pipeline Authoring Guide](guides/pipeline-authoring.md).
