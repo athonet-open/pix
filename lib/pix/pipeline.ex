@@ -31,8 +31,8 @@ defmodule Pix.Pipeline do
   end
 
   @spec args(Pix.Config.pipeline(), cli_args :: [String.t()]) :: Pix.Config.args()
-  def args(%{default_args: default_args, from: from}, cli_args \\ []) do
-    builtins = Map.delete(pipeline_builtins_var("", from), "PIX_PIPELINE_TARGET")
+  def args(%{default_args: default_args, source: source}, cli_args \\ []) do
+    builtins = Map.delete(pipeline_builtins_var("", source), "PIX_PIPELINE_TARGET")
 
     default_args
     |> Map.merge(builtins)
@@ -59,10 +59,10 @@ defmodule Pix.Pipeline do
   @spec run(Pix.Config.pipeline(), run_cli_opts()) :: :ok
   def run(pipeline, cli_opts) do
     %{
-      from: from,
+      source: source,
       default_targets: default_targets,
       default_args: default_args,
-      ctx_dir: ctx_dir
+      context_dir: context_dir
     } = pipeline
 
     # Compile the pipeline definition
@@ -79,7 +79,7 @@ defmodule Pix.Pipeline do
     dockerfile_path = write_pipeline_files(pipeline_dockerfile, definition.dockerignore)
 
     # Run the build
-    build_opts = run_build_options(cli_opts, definition, pipeline_target, from, ctx_dir, default_args)
+    build_opts = run_build_options(cli_opts, definition, pipeline_target, source, context_dir, default_args)
     execute_run_build(build_opts, dockerfile_path, cli_opts, targets)
 
     if Keyword.has_key?(cli_opts, :save) do
@@ -96,9 +96,9 @@ defmodule Pix.Pipeline do
   @spec shell(Pix.Config.pipeline_name(), Pix.Config.pipeline(), shell_cli_opts(), [String.t()]) :: :ok
   def shell(pipeline_name, pipeline, cli_opts, cmd_args) do
     %{
-      from: from,
+      source: source,
       default_args: default_args,
-      ctx_dir: ctx_dir,
+      context_dir: context_dir,
       definition_mod: definition_mod
     } = pipeline
 
@@ -117,12 +117,20 @@ defmodule Pix.Pipeline do
     dockerfile_path = write_pipeline_files(Pix.Pipeline.SDK.dump(definition), definition.dockerignore)
 
     build_opts =
-      shell_build_options(cli_opts, shell_target, shell_docker_image, from, ctx_dir, default_args, dockerfile_path)
+      shell_build_options(
+        cli_opts,
+        shell_target,
+        shell_docker_image,
+        source,
+        context_dir,
+        default_args,
+        dockerfile_path
+      )
 
     execute_shell_build(build_opts, shell_target, cli_opts)
 
     # Enter the shell
-    enter_shell(shell_docker_image, shell_target, from, cli_opts, cmd_args)
+    enter_shell(shell_docker_image, shell_target, source, cli_opts, cmd_args)
 
     :ok
   end
@@ -189,9 +197,9 @@ defmodule Pix.Pipeline do
     dockerfile_path
   end
 
-  @spec run_build_options(run_cli_opts(), Pix.Pipeline.SDK.t(), String.t(), Pix.Config.from(), Path.t(), map()) ::
+  @spec run_build_options(run_cli_opts(), Pix.Pipeline.SDK.t(), String.t(), Pix.Config.source(), Path.t(), map()) ::
           Pix.Docker.opts()
-  defp run_build_options(cli_opts, definition, pipeline_target, from, ctx_dir, default_args) do
+  defp run_build_options(cli_opts, definition, pipeline_target, source, context_dir, default_args) do
     no_cache_filter_opts =
       for(%{cache: false, stage: stage} <- definition.stages, do: {:no_cache_filter, stage}) ++
         for {:no_cache_filter, filter} <- cli_opts, do: {:no_cache_filter, filter}
@@ -202,7 +210,7 @@ defmodule Pix.Pipeline do
       target: pipeline_target,
       progress: Keyword.get(cli_opts, :progress, "auto"),
       platform: "linux/#{Pix.Env.arch()}",
-      build_context: "#{Pix.Pipeline.SDK.pipeline_ctx()}=#{ctx_dir}"
+      build_context: "#{Pix.Pipeline.SDK.pipeline_ctx()}=#{context_dir}"
     ]
 
     cli_args = for {:arg, arg} <- cli_opts, do: arg
@@ -211,7 +219,7 @@ defmodule Pix.Pipeline do
     |> add_run_output_option(cli_opts)
     |> add_run_cache_options(cli_opts, no_cache_filter_opts)
     |> add_run_secret_options(secret_opts)
-    |> Kernel.++(pipeline_build_args(pipeline_target, from, default_args, cli_args))
+    |> Kernel.++(pipeline_build_args(pipeline_target, source, default_args, cli_args))
   end
 
   @spec add_run_output_option(Pix.Docker.opts(), run_cli_opts()) :: Pix.Docker.opts()
@@ -338,9 +346,17 @@ defmodule Pix.Pipeline do
     :ok
   end
 
-  @spec shell_build_options(shell_cli_opts(), String.t(), String.t(), Pix.Config.from(), Path.t(), map(), Path.t()) ::
+  @spec shell_build_options(shell_cli_opts(), String.t(), String.t(), Pix.Config.source(), Path.t(), map(), Path.t()) ::
           Pix.Docker.opts()
-  defp shell_build_options(cli_opts, shell_target, shell_docker_image, from, ctx_dir, default_args, dockerfile_path) do
+  defp shell_build_options(
+         cli_opts,
+         shell_target,
+         shell_docker_image,
+         source,
+         context_dir,
+         default_args,
+         dockerfile_path
+       ) do
     cli_args = for {:arg, arg} <- cli_opts, do: arg
     secret_opts = for {:secret, secret} <- cli_opts, do: {:secret, secret}
 
@@ -348,16 +364,16 @@ defmodule Pix.Pipeline do
       :load,
       target: shell_target,
       file: dockerfile_path,
-      build_context: "#{Pix.Pipeline.SDK.pipeline_ctx()}=#{ctx_dir}",
+      build_context: "#{Pix.Pipeline.SDK.pipeline_ctx()}=#{context_dir}",
       platform: "linux/#{Pix.Env.arch()}",
       tag: shell_docker_image
     ]
     |> add_run_secret_options(secret_opts)
-    |> Kernel.++(pipeline_build_args(shell_target, from, default_args, cli_args))
+    |> Kernel.++(pipeline_build_args(shell_target, source, default_args, cli_args))
   end
 
-  @spec shell_run_options(String.t(), Pix.Config.from(), shell_cli_opts(), [String.t()]) :: Pix.Docker.opts()
-  defp shell_run_options(shell_target, from, cli_opts, cmd_args) do
+  @spec shell_run_options(String.t(), Pix.Config.source(), shell_cli_opts(), [String.t()]) :: Pix.Docker.opts()
+  defp shell_run_options(shell_target, source, cli_opts, cmd_args) do
     base_opts = [:rm, :interactive]
     one_off? = cmd_args != []
     tty_opts = if Pix.Env.ci?() or one_off?, do: [], else: [:tty]
@@ -369,7 +385,7 @@ defmodule Pix.Pipeline do
         []
       end
 
-    base_opts ++ tty_opts ++ host_opts ++ pipeline_envs(shell_target, from)
+    base_opts ++ tty_opts ++ host_opts ++ pipeline_envs(shell_target, source)
   end
 
   @spec execute_shell_build(Pix.Docker.opts(), String.t(), shell_cli_opts()) :: :ok
@@ -400,11 +416,11 @@ defmodule Pix.Pipeline do
     |> String.trim("-")
   end
 
-  @spec enter_shell(String.t(), String.t(), Pix.Config.from(), shell_cli_opts(), [String.t()]) :: :ok
-  defp enter_shell(shell_docker_image, shell_target, from, cli_opts, cmd_args) do
+  @spec enter_shell(String.t(), String.t(), Pix.Config.source(), shell_cli_opts(), [String.t()]) :: :ok
+  defp enter_shell(shell_docker_image, shell_target, source, cli_opts, cmd_args) do
     Pix.Report.info("\nEntering shell\n")
 
-    opts = shell_run_options(shell_target, from, cli_opts, cmd_args)
+    opts = shell_run_options(shell_target, source, cli_opts, cmd_args)
     ssh_opts = Keyword.get_values(cli_opts, :ssh)
 
     shell_docker_image
@@ -425,19 +441,19 @@ defmodule Pix.Pipeline do
     get_in(definition, [Access.key!(:stages), filter_stage, Access.key!(:stage)])
   end
 
-  @spec pipeline_envs(target :: String.t(), Pix.Config.from()) :: Pix.Docker.opts()
-  defp pipeline_envs(target, from) do
-    builtin_envs = pipeline_builtins_var(target, from)
+  @spec pipeline_envs(target :: String.t(), Pix.Config.source()) :: Pix.Docker.opts()
+  defp pipeline_envs(target, source) do
+    builtin_envs = pipeline_builtins_var(target, source)
 
     for {env_k, env_v} <- builtin_envs do
       {:env, "#{env_k}=#{env_v}"}
     end
   end
 
-  @spec pipeline_build_args(target :: String.t(), Pix.Config.from(), Pix.Config.args(), cli_args :: [String.t()]) ::
+  @spec pipeline_build_args(target :: String.t(), Pix.Config.source(), Pix.Config.args(), cli_args :: [String.t()]) ::
           Pix.Docker.opts()
-  defp pipeline_build_args(target, from, default_args, cli_args) do
-    default_args = Map.merge(default_args, pipeline_builtins_var(target, from))
+  defp pipeline_build_args(target, source, default_args, cli_args) do
+    default_args = Map.merge(default_args, pipeline_builtins_var(target, source))
 
     build_args = for {arg_k, arg_v} <- default_args, do: {:build_arg, "#{arg_k}=#{arg_v}"}
     cli_build_args = for arg <- cli_args, do: {:build_arg, arg}
@@ -445,23 +461,23 @@ defmodule Pix.Pipeline do
     build_args ++ cli_build_args
   end
 
-  @spec pipeline_builtins_var(target :: String.t(), Pix.Config.from()) :: Pix.Config.args()
-  defp pipeline_builtins_var(target, from) do
+  @spec pipeline_builtins_var(target :: String.t(), Pix.Config.source()) :: Pix.Config.args()
+  defp pipeline_builtins_var(target, source) do
     base = Map.put(host_builtins_var(), "PIX_PIPELINE_TARGET", target)
 
     from_vars =
-      case from do
+      case source do
         %{path: path} ->
           %{
             "PIX_PIPELINE_FROM_PATH" => path,
-            "PIX_PIPELINE_FROM_SUB_DIR" => Map.get(from, :sub_dir, "")
+            "PIX_PIPELINE_FROM_SUB_DIR" => Map.get(source, :sub_dir, "")
           }
 
         %{git: repo} ->
           %{
             "PIX_PIPELINE_FROM_GIT_REPO" => repo,
-            "PIX_PIPELINE_FROM_GIT_REF" => Map.get(from, :ref, ""),
-            "PIX_PIPELINE_FROM_GIT_SUB_DIR" => Map.get(from, :sub_dir, "")
+            "PIX_PIPELINE_FROM_GIT_REF" => Map.get(source, :ref, ""),
+            "PIX_PIPELINE_FROM_GIT_SUB_DIR" => Map.get(source, :sub_dir, "")
           }
       end
 

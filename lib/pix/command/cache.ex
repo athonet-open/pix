@@ -34,7 +34,7 @@ defmodule Pix.Command.Cache do
 
     for {pipeline_name, pipeline} <- config.pipelines do
       case pipeline do
-        %{from: %{git: repo, ref: ref}} ->
+        %{source: %{git: repo, ref: ref}} ->
           checkout_dir = Pix.Config.pipeline_checkout_dir(repo, ref)
 
           # credo:disable-for-next-line Credo.Check.Refactor.Nesting
@@ -44,8 +44,8 @@ defmodule Pix.Command.Cache do
             Pix.Report.info("  - #{pipeline_name}: git pipeline #{repo}@#{ref}\n    NOT CACHED\n")
           end
 
-        %{from: %{path: _} = from} ->
-          Pix.Report.info("  - #{pipeline_name}: local pipeline #{inspect(from)}\n")
+        %{source: %{path: _} = source} ->
+          Pix.Report.info("  - #{pipeline_name}: local pipeline #{inspect(source)}\n")
       end
     end
 
@@ -72,7 +72,7 @@ defmodule Pix.Command.Cache do
 
     config
     |> git_pipelines_by_repo()
-    |> Task.async_stream(&update_pipeline/1, timeout: :infinity, ordered: true)
+    |> Task.async_stream(&update_git_source/1, timeout: :infinity, ordered: true)
     |> Enum.each(fn {:ok, report} -> Pix.Report.info(report) end)
 
     :ok
@@ -83,14 +83,14 @@ defmodule Pix.Command.Cache do
   defp git_pipelines_by_repo(config) do
     config.pipelines
     |> Enum.flat_map(fn
-      {pipeline_name, %{from: %{git: repo, ref: ref}}} -> [{{repo, ref}, pipeline_name}]
+      {pipeline_name, %{source: %{git: repo, ref: ref}}} -> [{{repo, ref}, pipeline_name}]
       _ -> []
     end)
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
   end
 
-  @spec update_pipeline({{String.t(), String.t()}, [Pix.Config.pipeline_name()]}) :: String.t()
-  defp update_pipeline({{repo, ref}, pipeline_names}) do
+  @spec update_git_source({{String.t(), String.t()}, [Pix.Config.pipeline_name()]}) :: String.t()
+  defp update_git_source({{repo, ref}, pipeline_names}) do
     checkout_dir = Pix.Config.pipeline_checkout_dir(repo, ref)
     names = Enum.join(pipeline_names, ", ")
 
@@ -135,7 +135,7 @@ defmodule Pix.Command.Cache do
           [%{path: String.t(), ref: String.t(), local_sha: String.t(), remote_sha: String.t()}]
   def outdated_pipelines(config) do
     checkout_dirs =
-      for {_pipeline_name, %{from: %{git: repo, ref: ref}}} <- config.pipelines, uniq: true do
+      for {_pipeline_name, %{source: %{git: repo, ref: ref}}} <- config.pipelines, uniq: true do
         Pix.Config.pipeline_checkout_dir(repo, ref)
       end
 
@@ -179,7 +179,7 @@ defmodule Pix.Command.Cache do
 
     for {pipeline_name, pipeline} <- config.pipelines do
       case pipeline do
-        %{from: %{git: repo, ref: ref}} ->
+        %{source: %{git: repo, ref: ref}} ->
           checkout_dir = Pix.Config.pipeline_checkout_dir(repo, ref)
 
           File.rm_rf!(checkout_dir)

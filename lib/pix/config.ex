@@ -15,10 +15,10 @@ defmodule Pix.Config do
 
   @typedoc false
   @type pipeline() :: %{
-          from: from(),
+          source: source(),
           default_args: args(),
           default_targets: [String.t()],
-          ctx_dir: Path.t(),
+          context_dir: Path.t(),
           definition_mod: module()
         }
 
@@ -31,7 +31,7 @@ defmodule Pix.Config do
 
   @typedoc "Raw pipeline as declared in `.pix.exs` before resolution."
   @type pix_exs_pipeline() :: %{
-          :from => from_path() | from_git(),
+          :from => path_source() | git_source(),
           optional(:default_args) => args(),
           optional(:default_targets) => [String.t()]
         }
@@ -46,16 +46,16 @@ defmodule Pix.Config do
   @type supported_arch() :: :amd64 | :arm64
 
   @typedoc "Pipeline source — either a local path or a git repository."
-  @type from() :: from_path() | from_git()
+  @type source() :: path_source() | git_source()
 
   @typedoc "Local filesystem pipeline source. `:sub_dir` narrows to a subdirectory containing `pipeline.exs`."
-  @type from_path() :: %{
+  @type path_source() :: %{
           :path => Path.t(),
           optional(:sub_dir) => Path.t()
         }
 
   @typedoc "Git-hosted pipeline source. `:ref` selects a branch/tag/commit, `:sub_dir` narrows to a subdirectory."
-  @type from_git() :: %{
+  @type git_source() :: %{
           :git => String.t(),
           :ref => String.t(),
           optional(:sub_dir) => Path.t()
@@ -106,11 +106,11 @@ defmodule Pix.Config do
   defp require_pipelines(pix_exs) do
     # First fetch all git pipelines in parallel
     pix_exs.pipelines
-    |> Stream.filter(&git_pipeline?/1)
+    |> Stream.filter(&git_source?/1)
     |> Stream.map(&extract_git_info/1)
     |> Stream.uniq()
     |> Task.async_stream(
-      &get_git_pipeline(&1.uri, &1.ref),
+      &fetch_git_source(&1.uri, &1.ref),
       ordered: false,
       timeout: :infinity
     )
@@ -119,14 +119,14 @@ defmodule Pix.Config do
     # Map pipeline configurations to their implementations
     pipelines =
       Map.new(pix_exs.pipelines, fn {pipeline_name, pipeline} ->
-        {ctx_dir, definition_mod} = require_definition(pipeline.from)
+        {context_dir, definition_mod} = require_definition(pipeline.from)
 
         {pipeline_name,
          %{
-           from: pipeline.from,
+           source: pipeline.from,
            default_args: Map.get(pipeline, :default_args, %{}),
            default_targets: Map.get(pipeline, :default_targets, []),
-           ctx_dir: ctx_dir,
+           context_dir: context_dir,
            definition_mod: definition_mod
          }}
       end)
@@ -134,17 +134,17 @@ defmodule Pix.Config do
     %{pipelines: pipelines}
   end
 
-  @spec git_pipeline?({String.t(), map()}) :: boolean()
-  defp git_pipeline?({_pipeline_name, %{from: %{git: _}}}), do: true
-  defp git_pipeline?(_), do: false
+  @spec git_source?({String.t(), map()}) :: boolean()
+  defp git_source?({_pipeline_name, %{from: %{git: _}}}), do: true
+  defp git_source?(_), do: false
 
   @spec extract_git_info({String.t(), map()}) :: %{uri: String.t(), ref: String.t()}
   defp extract_git_info({_pipeline_name, %{from: %{git: uri, ref: ref}}}) do
     %{uri: uri, ref: ref}
   end
 
-  @spec get_git_pipeline(uri :: String.t(), ref :: String.t()) :: :ok
-  defp get_git_pipeline(uri, ref) do
+  @spec fetch_git_source(uri :: String.t(), ref :: String.t()) :: :ok
+  defp fetch_git_source(uri, ref) do
     checkout_dir = pipeline_checkout_dir(uri, ref)
     cmd_opts = [stderr_to_stdout: true, cd: checkout_dir]
 
@@ -169,25 +169,25 @@ defmodule Pix.Config do
     :ok
   end
 
-  @spec require_definition(from()) :: {ctx_dir :: Path.t(), definition_mod :: Pix.Pipeline.Project.t()}
-  defp require_definition(from) do
-    ctx_dir =
-      case from do
+  @spec require_definition(source()) :: {context_dir :: Path.t(), definition_mod :: Pix.Pipeline.Project.t()}
+  defp require_definition(source) do
+    context_dir =
+      case source do
         %{path: path} -> path
         %{git: uri, ref: ref} -> pipeline_checkout_dir(uri, ref)
       end
 
-    pipeline_exs_dir = Path.join(ctx_dir, Map.get(from, :sub_dir, ""))
+    pipeline_exs_dir = Path.join(context_dir, Map.get(source, :sub_dir, ""))
     pipeline_exs_path = Path.join(pipeline_exs_dir, "pipeline.exs")
 
     if not File.exists?(pipeline_exs_path) do
-      Pix.Report.error("Pipeline specification '#{pipeline_exs_path}' file not found in #{inspect(from)}\n")
+      Pix.Report.error("Pipeline specification '#{pipeline_exs_path}' file not found in #{inspect(source)}\n")
 
       System.halt(1)
     end
 
     definition_mod = Pix.Helper.compile_file(pipeline_exs_path)
 
-    {ctx_dir, definition_mod}
+    {context_dir, definition_mod}
   end
 end
