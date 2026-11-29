@@ -20,7 +20,7 @@ preflight_checks() {
 resolve_version() {
   local latest_tag
   latest_tag=$(git ls-remote --tags --sort=-v:refname "$PIX_REPO" 'v*' 2>/dev/null \
-    | head -1 | sed 's|.*refs/tags/||')
+  | sed -n '1s|.*refs/tags/||p')
   [[ -z "$latest_tag" ]] && { echo "error: could not determine latest pix version from $PIX_REPO" >&2; exit 1; }
 
   local -n _tag=$1 _ver=$2 _img=$3
