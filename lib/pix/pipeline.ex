@@ -104,10 +104,10 @@ defmodule Pix.Pipeline do
 
     cli_args = for {:arg, arg} <- cli_opts, do: arg
     pipeline = build(pipeline_config, cli_args)
-    validate_shell_capability!(pipeline_mod, pipeline.name)
+    validate_shell_capability!(pipeline_mod, pipeline_alias)
 
     shell_from_target = Keyword.get(cli_opts, :target, :default)
-    validate_shell_target!(pipeline, shell_from_target)
+    validate_shell_target!(pipeline_alias, pipeline, shell_from_target)
 
     shell_target = "#{pipeline.name}.shell"
     shell_docker_image = shell_docker_image(pipeline_alias)
@@ -315,22 +315,22 @@ defmodule Pix.Pipeline do
     :ok
   end
 
-  @spec validate_shell_capability!(module(), String.t()) :: :ok
-  defp validate_shell_capability!(pipeline_mod, pipeline_name) do
+  @spec validate_shell_capability!(module(), Pix.Config.pipeline_alias()) :: :ok
+  defp validate_shell_capability!(pipeline_mod, pipeline_alias) do
     unless function_exported?(pipeline_mod, :shell, 3) do
-      Pix.Report.error("Pipeline #{pipeline_name} does not provide a shell")
+      Pix.Report.error("Pipeline #{pipeline_alias} does not provide a shell")
       System.halt(1)
     end
 
     :ok
   end
 
-  @spec validate_shell_target!(Pix.Pipeline.SDK.t(), :default | String.t()) :: :ok
-  defp validate_shell_target!(pipeline, shell_from_target) do
+  @spec validate_shell_target!(Pix.Config.pipeline_alias(), Pix.Pipeline.SDK.t(), :default | String.t()) :: :ok
+  defp validate_shell_target!(pipeline_alias, pipeline, shell_from_target) do
     known_targets = pipeline_targets(pipeline, :all)
 
     if shell_from_target not in [:default | known_targets] do
-      Pix.Report.error("Pipeline #{pipeline.name} does not define a #{shell_from_target} target\n")
+      Pix.Report.error("Pipeline #{pipeline_alias} does not define a #{shell_from_target} target\n")
       Pix.Report.error("Available shell targets #{inspect(known_targets)}\n")
       System.halt(1)
     end
