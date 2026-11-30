@@ -127,4 +127,49 @@ defmodule Pix.Project do
   end
 
   @callback project() :: Pix.Config.pix_exs()
+
+  @typedoc """
+  The run spec of a pipeline: what `pix run PIPELINE` gives to BuildKit, except the build contexts.
+
+  - `dockerfile` - the Dockerfile of the default targets, as `pix run` builds it.
+  - `build_args` - the build args that the Dockerfile declares (in the global scope or in any
+    stage), with the values that `pix run` passes: the default args, the built-in variables and
+    the values of `--arg`. The build args that BuildKit uses without a declaration (the proxy
+    args, `SOURCE_DATE_EPOCH` and `BUILDKIT_*`) are included when `pix run` passes them.
+  - `platform` - the platform of the build, e.g. `linux/amd64`.
+  """
+  @type run_spec() :: %{
+          dockerfile: String.t(),
+          build_args: Pix.Config.args(),
+          platform: String.t()
+        }
+
+  @doc """
+  Returns the run spec of `pix run PIPELINE` for the pipeline `pipeline_name` of the loaded
+  project, without options on the command line. The `cli_opts` of the `run` command in the user
+  settings apply.
+
+  Call it in the pix runtime, after pix loaded the project, e.g. from `c:Pix.Pipeline.Project.pipeline_spec/1`.
+  Like `pix run`, it stops pix with an error when the pipeline does not exist or has no default
+  targets.
+  """
+  @spec run_spec(Pix.Config.pipeline_name()) :: run_spec()
+  def run_spec(pipeline_name) do
+    config = Pix.Config.loaded()
+
+    if config == nil do
+      Pix.Report.error("No project loaded, run_spec/1 needs the project that pix loads from .pix.exs\n")
+      System.halt(1)
+    end
+
+    case config.pipelines do
+      %{^pipeline_name => pipeline} ->
+        Pix.Pipeline.run_spec(pipeline, Pix.UserSettings.get().command.run.cli_opts)
+
+      pipelines ->
+        Pix.Report.error("Unknown pipeline #{inspect(pipeline_name)}\n")
+        Pix.Report.error("Available pipelines #{inspect(Map.keys(pipelines))}\n")
+        System.halt(1)
+    end
+  end
 end

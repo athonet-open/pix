@@ -75,9 +75,15 @@ defmodule Pix.Config do
 
       Pix.Report.internal("Loaded project manifest\n")
 
-      require_pipelines(pix_exs)
+      config = require_pipelines(pix_exs)
+      :persistent_term.put({__MODULE__, :loaded}, config)
+      config
     end
   end
+
+  @doc false
+  @spec loaded :: t() | nil
+  def loaded, do: :persistent_term.get({__MODULE__, :loaded}, nil)
 
   @doc false
   @spec checkout_base_dir() :: Path.t()

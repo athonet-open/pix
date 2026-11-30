@@ -56,30 +56,23 @@ defmodule Pix.Pipeline do
     |> Map.new()
   end
 
+  # Build args that BuildKit uses without an ARG instruction in the Dockerfile.
+  @predefined_build_args ~w(
+    HTTP_PROXY http_proxy HTTPS_PROXY https_proxy FTP_PROXY ftp_proxy NO_PROXY no_proxy ALL_PROXY all_proxy
+    SOURCE_DATE_EPOCH
+  )
+
+  @spec run_spec(Pix.Config.pipeline(), run_cli_opts()) :: Pix.Project.run_spec()
+  def run_spec(pipeline, cli_opts), do: prepare_run(pipeline, cli_opts).run_spec
+
   @spec run(Pix.Config.pipeline(), run_cli_opts()) :: :ok
   def run(pipeline, cli_opts) do
-    %{
-      source: source,
-      default_targets: default_targets,
-      default_args: default_args,
-      context_dir: context_dir
-    } = pipeline
+    %{run_spec: run_spec, definition: definition, targets: targets, pipeline_target: pipeline_target} =
+      prepare_run(pipeline, cli_opts)
 
-    # Compile the pipeline definition
-    cli_args = for {:arg, arg} <- cli_opts, do: arg
-    definition = build(pipeline, cli_args)
+    dockerfile_path = write_pipeline_files(run_spec.dockerfile, definition.dockerignore)
 
-    # Pipeline targets
-    targets = resolve_run_targets(definition, default_targets, cli_opts)
-    validate_run_targets!(definition, targets)
-    pipeline_target = "#{definition.name}.pipeline"
-
-    # Create combined Dockerfile
-    pipeline_dockerfile = build_run_pipeline_dockerfile(definition, pipeline_target, targets)
-    dockerfile_path = write_pipeline_files(pipeline_dockerfile, definition.dockerignore)
-
-    # Run the build
-    build_opts = run_build_options(cli_opts, definition, pipeline_target, source, context_dir, default_args)
+    build_opts = run_build_options(cli_opts, definition, pipeline_target, run_spec, pipeline.context_dir)
     execute_run_build(build_opts, dockerfile_path, cli_opts, targets)
 
     if Keyword.has_key?(cli_opts, :save) do
@@ -92,6 +85,50 @@ defmodule Pix.Pipeline do
 
     :ok
   end
+
+  @spec prepare_run(Pix.Config.pipeline(), run_cli_opts()) :: %{
+          run_spec: Pix.Project.run_spec(),
+          definition: Pix.Pipeline.SDK.t(),
+          targets: [String.t()],
+          pipeline_target: String.t()
+        }
+  defp prepare_run(pipeline, cli_opts) do
+    %{source: source, default_targets: default_targets, default_args: default_args} = pipeline
+
+    cli_args = for {:arg, arg} <- cli_opts, do: arg
+    definition = build(pipeline, cli_args)
+
+    targets = resolve_run_targets(definition, default_targets, cli_opts)
+    validate_run_targets!(definition, targets)
+    pipeline_target = "#{definition.name}.pipeline"
+
+    declared = declared_build_args(definition)
+
+    build_args =
+      default_args
+      |> Map.merge(pipeline_builtins_var(pipeline_target, source))
+      |> Map.merge(parse_cli_args(cli_args))
+      |> Map.filter(fn {name, _value} -> MapSet.member?(declared, name) or predefined_build_arg?(name) end)
+
+    run_spec = %{
+      dockerfile: build_run_pipeline_dockerfile(definition, pipeline_target, targets),
+      build_args: build_args,
+      platform: "linux/#{Pix.Env.arch()}"
+    }
+
+    %{run_spec: run_spec, definition: definition, targets: targets, pipeline_target: pipeline_target}
+  end
+
+  @spec declared_build_args(Pix.Pipeline.SDK.t()) :: MapSet.t(String.t())
+  defp declared_build_args(definition) do
+    for args <- [definition.args_ | Enum.map(definition.stages, & &1.args_)],
+        name <- Map.keys(args),
+        into: MapSet.new(),
+        do: to_string(name)
+  end
+
+  @spec predefined_build_arg?(String.t()) :: boolean()
+  defp predefined_build_arg?(name), do: name in @predefined_build_args or String.starts_with?(name, "BUILDKIT_")
 
   @spec shell(Pix.Config.pipeline_name(), Pix.Config.pipeline(), shell_cli_opts(), [String.t()]) :: :ok
   def shell(pipeline_name, pipeline, cli_opts, cmd_args) do
@@ -197,9 +234,9 @@ defmodule Pix.Pipeline do
     dockerfile_path
   end
 
-  @spec run_build_options(run_cli_opts(), Pix.Pipeline.SDK.t(), String.t(), Pix.Config.source(), Path.t(), map()) ::
+  @spec run_build_options(run_cli_opts(), Pix.Pipeline.SDK.t(), String.t(), Pix.Project.run_spec(), Path.t()) ::
           Pix.Docker.opts()
-  defp run_build_options(cli_opts, definition, pipeline_target, source, context_dir, default_args) do
+  defp run_build_options(cli_opts, definition, pipeline_target, run_spec, context_dir) do
     no_cache_filter_opts =
       for(%{cache: false, stage: stage} <- definition.stages, do: {:no_cache_filter, stage}) ++
         for {:no_cache_filter, filter} <- cli_opts, do: {:no_cache_filter, filter}
@@ -209,18 +246,40 @@ defmodule Pix.Pipeline do
     base_opts = [
       target: pipeline_target,
       progress: Keyword.get(cli_opts, :progress, "auto"),
-      platform: "linux/#{Pix.Env.arch()}",
+      platform: run_spec.platform,
       build_context: "#{Pix.Pipeline.SDK.pipeline_ctx()}=#{context_dir}"
     ]
 
     cli_args = for {:arg, arg} <- cli_opts, do: arg
+    from_env = build_args_from_env(cli_args)
+
+    build_arg_opts =
+      for {name, value} <- Enum.sort(run_spec.build_args) do
+        if MapSet.member?(from_env, name), do: {:build_arg, name}, else: {:build_arg, "#{name}=#{value}"}
+      end
 
     base_opts
     |> add_run_output_option(cli_opts)
     |> add_run_cache_options(cli_opts, no_cache_filter_opts)
     |> add_run_secret_options(secret_opts)
-    |> Kernel.++(pipeline_build_args(pipeline_target, source, default_args, cli_args))
+    |> Kernel.++(build_arg_opts)
   end
+
+  # The names of the `--arg NAME` values that take their value from the environment. Docker reads
+  # the value from its own environment, so the value is not on its command line.
+  @spec build_args_from_env(cli_args :: [String.t()]) :: MapSet.t(String.t())
+  defp build_args_from_env(cli_args) do
+    for arg <- cli_args, reduce: MapSet.new() do
+      from_env ->
+        case String.split(arg, "=", parts: 2) do
+          [name, _value] -> MapSet.delete(from_env, name)
+          [name] -> put_if_env_set(from_env, name)
+        end
+    end
+  end
+
+  @spec put_if_env_set(MapSet.t(String.t()), String.t()) :: MapSet.t(String.t())
+  defp put_if_env_set(names, name), do: if(System.get_env(name), do: MapSet.put(names, name), else: names)
 
   @spec add_run_output_option(Pix.Docker.opts(), run_cli_opts()) :: Pix.Docker.opts()
   defp add_run_output_option(opts, cli_opts) do
