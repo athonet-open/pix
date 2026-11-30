@@ -119,6 +119,7 @@ defmodule Pix2Pix.Pipeline do
           bash \
           ca-certificates \
           coreutils \
+          curl \
           docker-cli \
           docker-cli-buildx \
           git
