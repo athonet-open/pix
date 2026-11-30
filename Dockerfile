@@ -9,7 +9,7 @@ ENV VERSION=${VERSION}
 ENV ERL_FLAGS="+JPperf true"
 ENV MIX_ENV=prod
 WORKDIR /code
-RUN apk add --no-cache git build-base
+RUN apk add --no-cache git build-base curl
 COPY mix.exs ./
 COPY mix.lock ./
 COPY config ./config
