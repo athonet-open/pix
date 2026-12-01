@@ -4,7 +4,10 @@ defmodule Pix2Pix.Pipeline do
 
   @external_resource "Dockerfile"
 
-  @elixir_image_tag Regex.named_captures(~r"ARG ELIXIR_VERSION=(?<version>.*)", File.read!("Dockerfile"))["version"]
+  @dockerfile File.read!("Dockerfile")
+  @elixir_image_tag Regex.named_captures(~r"ARG ELIXIR_VERSION=(?<version>.*)", @dockerfile)["version"]
+  @docker_version Regex.named_captures(~r"ARG DOCKER_VERSION=(?<version>.*)", @dockerfile)["version"]
+  @buildx_version Regex.named_captures(~r"ARG BUILDX_VERSION=(?<version>.*)", @dockerfile)["version"]
   @workdir "/build"
 
   @impl true
@@ -40,7 +43,11 @@ defmodule Pix2Pix.Pipeline do
     pipeline
     |> stage("pix.toolchain", from: "docker.io/hexpm/elixir:#{@elixir_image_tag}", private: true)
     |> workdir(@workdir)
-    |> run("apk add --no-cache git bash build-base")
+    |> run("""
+      apt-get update \
+        && apt-get install -y --no-install-recommends build-essential ca-certificates git \
+        && rm -rf /var/lib/apt/lists/*
+    """)
   end
 
   defp stage_deps_get(pipeline) do
@@ -115,15 +122,14 @@ defmodule Pix2Pix.Pipeline do
     pipeline
     |> stage("pix.app", from: "docker.io/hexpm/elixir:#{@elixir_image_tag}", description: "Build Pix Docker image")
     |> run("""
-      apk add --no-cache \
-          bash \
-          ca-certificates \
-          coreutils \
-          curl \
-          docker-cli \
-          docker-cli-buildx \
-          git
+      apt-get update \
+        && apt-get install -y --no-install-recommends ca-certificates curl git openssh-client \
+        && rm -rf /var/lib/apt/lists/*
     """)
+    |> copy("/usr/local/bin/docker", "/usr/local/bin/docker", from: "docker.io/library/docker:#{@docker_version}-cli")
+    |> copy("/buildx", "/usr/local/libexec/docker/cli-plugins/docker-buildx",
+      from: "docker.io/docker/buildx-bin:#{@buildx_version}"
+    )
     |> copy("#{@workdir}/pix", "/usr/local/bin/pix", from: "pix.escript")
     |> entrypoint(["/usr/local/bin/pix"])
   end
