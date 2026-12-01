@@ -2,9 +2,6 @@ ARG ELIXIR_VERSION=1.20.4-erlang-29.0.6-debian-trixie-20261027-slim
 ARG DOCKER_VERSION=29.10.1
 ARG BUILDX_VERSION=0.39.1
 
-# The image is based on Debian (glibc): GitHub Actions runs JavaScript actions in an Alpine (musl)
-# job container on x64 runners only, and the image is the job container of CI jobs on arm64 too.
-
 FROM docker.io/library/docker:${DOCKER_VERSION}-cli AS docker_cli
 FROM docker.io/docker/buildx-bin:${BUILDX_VERSION} AS buildx
 
