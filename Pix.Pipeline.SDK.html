@@ -4,17 +4,17 @@
     <meta charset="utf-8">
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="generator" content="ExDoc v0.40.1">
+    <meta name="generator" content="ExDoc v0.40.5">
     <meta name="project" content="pix v0.0.0">
 
 
     <title>Pix.Pipeline.SDK — pix v0.0.0</title>
 
-    <link rel="stylesheet" href="dist/html-elixir-YJO4MOOW.css" />
+    <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
     <script defer src="dist/sidebar_items-C8FDF98A.js"></script>
     <script defer src="docs_config.js"></script>
-    <script defer src="dist/html-YU4BZFVS.js"></script>
+    <script defer src="dist/html-LBCGAQQV.js"></script>
 
   </head>
   <body>
@@ -93,7 +93,7 @@ pix
 <div id="top-content">
   <div class="heading-with-actions top-heading">
     <h1>
-      <span translate="no">Pix.<wbr>Pipeline.<wbr>SDK</span> 
+      <span translate="no">Pix.<wbr />Pipeline.<wbr />SDK</span> 
       <small class="app-vsn" translate="no">(pix v0.0.0)</small>
 
     </h1>
@@ -105,22 +105,22 @@ pix
 
 
     <section id="moduledoc">
-<p>Provides APIs for building Dockerfiles pipelines programmatically.</p><p>The names of the functions map to the <a href="https://docs.docker.com/engine/reference/builder/">Dockerfile</a> commands.
+<p>Provides APIs for building Dockerfiles pipelines programmatically.</p><p>The names of the functions map to the <a rel="nofollow" href="https://docs.docker.com/engine/reference/builder/">Dockerfile</a> commands.
 Some of the functions have additional options to extend the functionality of the commands (eg. <code class="inline">private</code> and <code class="inline">cache</code> in <a href="#stage/2"><code class="inline">stage/2</code></a>)
 and some functions are extension to the commands (eg. <a href="#output/2"><code class="inline">output/2</code></a>).</p><p>For example:</p><pre><code class="makeup elixir" translate="no"><span class="kn">import</span><span class="w"> </span><span class="nc">Pix.Pipeline.SDK</span><span class="w">
 
 </span><span class="n">pipeline</span><span class="w"> </span><span class="o">=</span><span class="w">
-  </span><span class="n">pipeline</span><span class="p" data-group-id="8930663277-1">(</span><span class="s">&quot;gohello&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">description</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;My pipeline description&quot;</span><span class="p" data-group-id="8930663277-1">)</span><span class="w">
-  </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">stage</span><span class="p" data-group-id="8930663277-2">(</span><span class="s">&quot;build&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">from</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;golang:1.23&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">private</span><span class="p">:</span><span class="w"> </span><span class="no">true</span><span class="p" data-group-id="8930663277-2">)</span><span class="w">
-  </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">copy</span><span class="p" data-group-id="8930663277-3">(</span><span class="s">&quot;hello.go&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;.&quot;</span><span class="p" data-group-id="8930663277-3">)</span><span class="w">
-  </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">run</span><span class="p" data-group-id="8930663277-4">(</span><span class="s">&quot;go build -o hello hello.go&quot;</span><span class="p" data-group-id="8930663277-4">)</span><span class="w">
-  </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">stage</span><span class="p" data-group-id="8930663277-5">(</span><span class="s">&quot;app&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">from</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;scratch&quot;</span><span class="p" data-group-id="8930663277-5">)</span><span class="w">
-  </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">copy</span><span class="p" data-group-id="8930663277-6">(</span><span class="s">&quot;hello&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;.&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">from</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;build&quot;</span><span class="p" data-group-id="8930663277-6">)</span><span class="w">
-  </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">cmd</span><span class="p" data-group-id="8930663277-7">(</span><span class="p" data-group-id="8930663277-8">[</span><span class="s">&quot;/hello&quot;</span><span class="p" data-group-id="8930663277-8">]</span><span class="p" data-group-id="8930663277-7">)</span><span class="w">
+  </span><span class="n">pipeline</span><span class="p" data-group-id="group-1">(</span><span class="s">&quot;gohello&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">description</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;My pipeline description&quot;</span><span class="p" data-group-id="group-1">)</span><span class="w">
+  </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">stage</span><span class="p" data-group-id="group-2">(</span><span class="s">&quot;build&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">from</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;golang:1.23&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">private</span><span class="p">:</span><span class="w"> </span><span class="no">true</span><span class="p" data-group-id="group-2">)</span><span class="w">
+  </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">copy</span><span class="p" data-group-id="group-3">(</span><span class="s">&quot;hello.go&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;.&quot;</span><span class="p" data-group-id="group-3">)</span><span class="w">
+  </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">run</span><span class="p" data-group-id="group-4">(</span><span class="s">&quot;go build -o hello hello.go&quot;</span><span class="p" data-group-id="group-4">)</span><span class="w">
+  </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">stage</span><span class="p" data-group-id="group-5">(</span><span class="s">&quot;app&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">from</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;scratch&quot;</span><span class="p" data-group-id="group-5">)</span><span class="w">
+  </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">copy</span><span class="p" data-group-id="group-6">(</span><span class="s">&quot;hello&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;.&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">from</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;build&quot;</span><span class="p" data-group-id="group-6">)</span><span class="w">
+  </span><span class="o">|&gt;</span><span class="w"> </span><span class="n">cmd</span><span class="p" data-group-id="group-7">(</span><span class="p" data-group-id="group-8">[</span><span class="s">&quot;/hello&quot;</span><span class="p" data-group-id="group-8">]</span><span class="p" data-group-id="group-7">)</span><span class="w">
 
 </span><span class="n">pipeline</span><span class="w">
-</span><span class="o">|&gt;</span><span class="w"> </span><span class="n">dump</span><span class="p" data-group-id="8930663277-9">(</span><span class="p" data-group-id="8930663277-9">)</span><span class="w">
-</span><span class="o">|&gt;</span><span class="w"> </span><span class="nc">IO</span><span class="o">.</span><span class="n">puts</span><span class="p" data-group-id="8930663277-10">(</span><span class="p" data-group-id="8930663277-10">)</span></code></pre><h2 id="module-output" class="section-heading"><a href="#module-output" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Output</span></h2><pre><code class="Dockerfile">FROM golang:1.23 AS build
+</span><span class="o">|&gt;</span><span class="w"> </span><span class="n">dump</span><span class="p" data-group-id="group-9">(</span><span class="p" data-group-id="group-9">)</span><span class="w">
+</span><span class="o">|&gt;</span><span class="w"> </span><span class="nc">IO</span><span class="o">.</span><span class="n">puts</span><span class="p" data-group-id="group-10">(</span><span class="p" data-group-id="group-10">)</span></code></pre><h2 id="module-output" class="section-heading"><a href="#module-output" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Output</span></h2><pre><code class="Dockerfile">FROM golang:1.23 AS build
 COPY hello.go .
 RUN go build -o hello hello.go
 
@@ -461,9 +461,9 @@ CMD [&quot;/hello&quot;]</code></pre>
       <div class="specs">
 
           <pre translate="no"><span class="attribute">@type</span> args() :: %{
-  required(name :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()) =&gt; %{
-    default: nil | <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(),
-    description: nil | <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()
+  required(name :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) =&gt; %{
+    default: nil | <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
+    description: nil | <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()
   }
 }</pre>
 
@@ -489,7 +489,7 @@ CMD [&quot;/hello&quot;]</code></pre>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@type</span> command() :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()</pre>
+          <pre translate="no"><span class="attribute">@type</span> command() :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()</pre>
 
       </div>
 
@@ -513,7 +513,7 @@ CMD [&quot;/hello&quot;]</code></pre>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@type</span> iargs() :: [<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(), ...]</pre>
+          <pre translate="no"><span class="attribute">@type</span> iargs() :: [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), ...]</pre>
 
       </div>
 
@@ -561,7 +561,7 @@ CMD [&quot;/hello&quot;]</code></pre>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@type</span> options() :: <a href="https://hexdocs.pm/elixir/Keyword.html#t:t/0">Keyword.t</a>()</pre>
+          <pre translate="no"><span class="attribute">@type</span> options() :: <a href="https://elixir.hexdocs.pm/Keyword.html#t:t/0">Keyword.t</a>()</pre>
 
       </div>
 
@@ -588,10 +588,10 @@ CMD [&quot;/hello&quot;]</code></pre>
           <pre translate="no"><span class="attribute">@type</span> t() :: %Pix.Pipeline.SDK{
   args: [<a href="#t:instruction/0">instruction</a>()],
   args_: <a href="#t:args/0">args</a>(),
-  description: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(),
-  directives: [<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()],
-  dockerignore: [<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()],
-  name: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(),
+  description: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
+  directives: [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()],
+  dockerignore: [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()],
+  name: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
   stages: [<a href="Pix.Pipeline.SDK.Stage.html#t:t/0">Pix.Pipeline.SDK.Stage.t</a>()]
 }</pre>
 
@@ -634,14 +634,14 @@ CMD [&quot;/hello&quot;]</code></pre>
 
           <pre translate="no"><span class="attribute">@spec</span> add(
   <a href="#t:t/0">t</a>(),
-  source :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>() | [<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(), ...],
-  destination :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(),
+  source :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), ...],
+  destination :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
   <a href="#t:options/0">options</a>()
 ) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#add"><code class="inline">ADD</code></a> instruction.</p>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#add"><code class="inline">ADD</code></a> instruction.</p>
   </section>
 </section>
 <section class="detail" id="arg/4">
@@ -665,13 +665,13 @@ CMD [&quot;/hello&quot;]</code></pre>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> arg(<a href="#t:t/0">t</a>(), name :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>() | <a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">atom</a>(), default_value :: nil | <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(), [
-  {:description, <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()}
+          <pre translate="no"><span class="attribute">@spec</span> arg(<a href="#t:t/0">t</a>(), name :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">atom</a>(), default_value :: nil | <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), [
+  {:description, <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()}
 ]) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#arg"><code class="inline">ARG</code></a> instruction in a stage scope.</p><h2 id="arg/4-options" class="section-heading"><a href="#arg/4-options" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Options</span></h2><ul><li><code class="inline">description</code> - optional description of the argument</li></ul>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#arg"><code class="inline">ARG</code></a> instruction in a stage scope.</p><h2 id="arg/4-options" class="section-heading"><a href="#arg/4-options" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Options</span></h2><ul><li><code class="inline">description</code> - optional description of the argument</li></ul>
   </section>
 </section>
 <section class="detail" id="cmd/2">
@@ -691,11 +691,11 @@ CMD [&quot;/hello&quot;]</code></pre>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> cmd(<a href="#t:t/0">t</a>(), command :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>() | [<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()]) :: <a href="#t:t/0">t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> cmd(<a href="#t:t/0">t</a>(), command :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()]) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#cmd"><code class="inline">CMD</code></a> instruction.</p>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#cmd"><code class="inline">CMD</code></a> instruction.</p>
   </section>
 </section>
 <section class="detail" id="copy/4">
@@ -719,14 +719,14 @@ CMD [&quot;/hello&quot;]</code></pre>
 
           <pre translate="no"><span class="attribute">@spec</span> copy(
   <a href="#t:t/0">t</a>(),
-  source :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>() | [<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(), ...],
-  destination :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(),
+  source :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), ...],
+  destination :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
   <a href="#t:options/0">options</a>()
 ) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#copy"><code class="inline">COPY</code></a> instruction.</p>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#copy"><code class="inline">COPY</code></a> instruction.</p>
   </section>
 </section>
 <section class="detail" id="dump/1">
@@ -746,7 +746,7 @@ CMD [&quot;/hello&quot;]</code></pre>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> dump(<a href="#t:t/0">t</a>()) :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> dump(<a href="#t:t/0">t</a>()) :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()</pre>
 
       </div>
 
@@ -770,11 +770,11 @@ CMD [&quot;/hello&quot;]</code></pre>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> entrypoint(<a href="#t:t/0">t</a>(), command :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>() | [<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()]) :: <a href="#t:t/0">t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> entrypoint(<a href="#t:t/0">t</a>(), command :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()]) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#entrypoint"><code class="inline">ENTRYPOINT</code></a> instruction.</p>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#entrypoint"><code class="inline">ENTRYPOINT</code></a> instruction.</p>
   </section>
 </section>
 <section class="detail" id="env/2">
@@ -794,11 +794,11 @@ CMD [&quot;/hello&quot;]</code></pre>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> env(<a href="#t:t/0">t</a>(), envs :: <a href="https://hexdocs.pm/elixir/Enumerable.html#t:t/1">Enumerable.t</a>({<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>() | <a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">atom</a>(), <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()})) :: <a href="#t:t/0">t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> env(<a href="#t:t/0">t</a>(), envs :: <a href="https://elixir.hexdocs.pm/Enumerable.html#t:t/1">Enumerable.t</a>({<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">atom</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()})) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#env"><code class="inline">ENV</code></a> instruction.</p>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#env"><code class="inline">ENV</code></a> instruction.</p>
   </section>
 </section>
 <section class="detail" id="expose/2">
@@ -818,11 +818,11 @@ CMD [&quot;/hello&quot;]</code></pre>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> expose(<a href="#t:t/0">t</a>(), port :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()) :: <a href="#t:t/0">t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> expose(<a href="#t:t/0">t</a>(), port :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#expose"><code class="inline">EXPOSE</code></a> instruction.</p>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#expose"><code class="inline">EXPOSE</code></a> instruction.</p>
   </section>
 </section>
 <section class="detail" id="global_arg/4">
@@ -848,16 +848,16 @@ CMD [&quot;/hello&quot;]</code></pre>
 
           <pre translate="no"><span class="attribute">@spec</span> global_arg(
   <a href="#t:t/0">t</a>(),
-  name :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>() | <a href="https://hexdocs.pm/elixir/typespecs.html#basic-types">atom</a>(),
-  default_value :: nil | <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(),
+  name :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">atom</a>(),
+  default_value :: nil | <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
   [
-    {:description, <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()}
+    {:description, <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()}
   ]
 ) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#arg"><code class="inline">ARG</code></a> instruction in the global scope.</p><h2 id="global_arg/4-options" class="section-heading"><a href="#global_arg/4-options" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Options</span></h2><ul><li><code class="inline">description</code> - optional description of the argument</li></ul>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#arg"><code class="inline">ARG</code></a> instruction in the global scope.</p><h2 id="global_arg/4-options" class="section-heading"><a href="#global_arg/4-options" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Options</span></h2><ul><li><code class="inline">description</code> - optional description of the argument</li></ul>
   </section>
 </section>
 <section class="detail" id="healthcheck/3">
@@ -881,13 +881,13 @@ CMD [&quot;/hello&quot;]</code></pre>
 
           <pre translate="no"><span class="attribute">@spec</span> healthcheck(
   <a href="#t:t/0">t</a>(),
-  command :: nil | <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>() | [<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(), ...],
+  command :: nil | <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), ...],
   options :: <a href="#t:options/0">options</a>()
 ) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#healthcheck"><code class="inline">HEALTHCHECK</code></a> instruction.</p>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#healthcheck"><code class="inline">HEALTHCHECK</code></a> instruction.</p>
   </section>
 </section>
 <section class="detail" id="label/2">
@@ -907,11 +907,11 @@ CMD [&quot;/hello&quot;]</code></pre>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> label(<a href="#t:t/0">t</a>(), labels :: <a href="https://hexdocs.pm/elixir/Enumerable.html#t:t/1">Enumerable.t</a>({<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(), <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()})) :: <a href="#t:t/0">t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> label(<a href="#t:t/0">t</a>(), labels :: <a href="https://elixir.hexdocs.pm/Enumerable.html#t:t/1">Enumerable.t</a>({<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()})) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#label"><code class="inline">LABEL</code></a> instruction.</p>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#label"><code class="inline">LABEL</code></a> instruction.</p>
   </section>
 </section>
 <section class="detail" id="output/2">
@@ -931,7 +931,7 @@ CMD [&quot;/hello&quot;]</code></pre>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> output(<a href="#t:t/0">t</a>(), <a href="https://hexdocs.pm/elixir/Path.html#t:t/0">Path.t</a>() | [<a href="https://hexdocs.pm/elixir/Path.html#t:t/0">Path.t</a>(), ...]) :: <a href="#t:t/0">t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> output(<a href="#t:t/0">t</a>(), <a href="https://elixir.hexdocs.pm/Path.html#t:t/0">Path.t</a>() | [<a href="https://elixir.hexdocs.pm/Path.html#t:t/0">Path.t</a>(), ...]) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
@@ -958,15 +958,15 @@ It's used to declare the output of the stage.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> pipeline(name :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(),
-  description: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(),
-  dockerignore: [<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()],
-  directives: [<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()]
+          <pre translate="no"><span class="attribute">@spec</span> pipeline(name :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
+  description: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
+  dockerignore: [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()],
+  directives: [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()]
 ) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Creates a new pipeline.</p><h2 id="pipeline/2-options" class="section-heading"><a href="#pipeline/2-options" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Options</span></h2><ul><li><code class="inline">description</code> - optional pipeline description</li><li><code class="inline">dockerignore</code> - optional list of files and directories to ignore in the context</li><li><code class="inline">directives</code> - optional list of <a href="https://docs.docker.com/reference/dockerfile/#parser-directives">parser directives</a>, ie <code class="inline">syntax=docker/dockerfile:1.4</code></li></ul>
+<p>Creates a new pipeline.</p><h2 id="pipeline/2-options" class="section-heading"><a href="#pipeline/2-options" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Options</span></h2><ul><li><code class="inline">description</code> - optional pipeline description</li><li><code class="inline">dockerignore</code> - optional list of files and directories to ignore in the context</li><li><code class="inline">directives</code> - optional list of <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#parser-directives">parser directives</a>, ie <code class="inline">syntax=docker/dockerfile:1.4</code></li></ul>
   </section>
 </section>
 <section class="detail" id="pipeline_ctx/0">
@@ -986,7 +986,7 @@ It's used to declare the output of the stage.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> pipeline_ctx() :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> pipeline_ctx() :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()</pre>
 
       </div>
 
@@ -1013,11 +1013,11 @@ source, or the checkout of a git source. It does not include <code class="inline
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> run(<a href="#t:t/0">t</a>(), command :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>() | [<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(), ...], <a href="#t:options/0">options</a>()) :: <a href="#t:t/0">t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> run(<a href="#t:t/0">t</a>(), command :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), ...], <a href="#t:options/0">options</a>()) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#run"><code class="inline">RUN</code></a> instruction.</p><p>For <a href="https://docs.docker.com/reference/dockerfile/#here-documents">Here-documents</a> string see <a href="#sigil_h/2"><code class="inline">sigil_h/2</code></a>.</p>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#run"><code class="inline">RUN</code></a> instruction.</p><p>For <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#here-documents">Here-documents</a> string see <a href="#sigil_h/2"><code class="inline">sigil_h/2</code></a>.</p>
   </section>
 </section>
 <section class="detail" id="shell/2">
@@ -1037,11 +1037,11 @@ source, or the checkout of a git source. It does not include <code class="inline
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> shell(<a href="#t:t/0">t</a>(), command :: [<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(), ...]) :: <a href="#t:t/0">t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> shell(<a href="#t:t/0">t</a>(), command :: [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), ...]) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#shell"><code class="inline">SHELL</code></a> instruction.</p>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#shell"><code class="inline">SHELL</code></a> instruction.</p>
   </section>
 </section>
 <section class="detail" id="sigil_h/2">
@@ -1061,17 +1061,17 @@ source, or the checkout of a git source. It does not include <code class="inline
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> sigil_h(str :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(), opts :: <a href="https://hexdocs.pm/elixir/Keyword.html#t:t/0">Keyword.t</a>()) :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> sigil_h(str :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), opts :: <a href="https://elixir.hexdocs.pm/Keyword.html#t:t/0">Keyword.t</a>()) :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()</pre>
 
       </div>
 
-<p>A basic <a href="https://docs.docker.com/reference/dockerfile/#here-documents">Here-documents</a> string sigil.</p><p>It expands to:</p><pre><code class="makeup elixir" translate="no"><span class="p" data-group-id="4592753860-1">&lt;&lt;</span><span class="nc">EOT</span><span class="w">
+<p>A basic <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#here-documents">Here-documents</a> string sigil.</p><p>It expands to:</p><pre><code class="makeup elixir" translate="no"><span class="p" data-group-id="group-1">&lt;&lt;</span><span class="nc">EOT</span><span class="w">
 </span><span class="n">...</span><span class="w"> </span><span class="n">your</span><span class="w"> </span><span class="n">string</span><span class="w"> </span><span class="n">here</span><span class="w"> </span><span class="n">...</span><span class="w">
-</span><span class="nc">EOT</span></code></pre><p>Example:</p><pre><code class="makeup elixir" translate="no"><span class="n">run</span><span class="p" data-group-id="3561181262-1">(</span><span class="n">pipeline</span><span class="p">,</span><span class="w"> </span><span class="sx">~h&quot;&quot;&quot;
+</span><span class="nc">EOT</span></code></pre><p>Example:</p><pre><code class="makeup elixir" translate="no"><span class="n">run</span><span class="p" data-group-id="group-1">(</span><span class="n">pipeline</span><span class="p">,</span><span class="w"> </span><span class="sx">~h&quot;&quot;&quot;
   if [ &quot;$X&quot; == &quot;x&quot; ]; then
     echo &quot;x!&quot;
   fi
-&quot;&quot;&quot;</span><span class="p" data-group-id="3561181262-1">)</span></code></pre><p>For more heredoc advance feature simply encode the heredoc yourself.</p>
+&quot;&quot;&quot;</span><span class="p" data-group-id="group-1">)</span></code></pre><p>For more heredoc advance feature simply encode the heredoc yourself.</p>
   </section>
 </section>
 <section class="detail" id="stage/3">
@@ -1093,16 +1093,16 @@ source, or the checkout of a git source. It does not include <code class="inline
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> stage(<a href="#t:t/0">t</a>(), stage_name :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(),
-  from: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(),
-  description: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(),
-  private: <a href="https://hexdocs.pm/elixir/typespecs.html#built-in-types">boolean</a>(),
-  cache: <a href="https://hexdocs.pm/elixir/typespecs.html#built-in-types">boolean</a>()
+          <pre translate="no"><span class="attribute">@spec</span> stage(<a href="#t:t/0">t</a>(), stage_name :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
+  from: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
+  description: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
+  private: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>(),
+  cache: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()
 ) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Starts a new stage <a href="https://docs.docker.com/reference/dockerfile/#from"><code class="inline">FROM</code></a> the given base image.</p><pre><code class="makeup elixir" translate="no"><span class="n">stage</span><span class="p" data-group-id="6702847360-1">(</span><span class="s">&quot;build&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">from</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;golang:1.23&quot;</span><span class="p" data-group-id="6702847360-1">)</span></code></pre><p>the optional <code class="inline">private</code> and <code class="inline">cache</code> options can be used to control the behavior of the stage:</p><ul><li><code class="inline">description</code> - optional stage description</li><li><code class="inline">private</code> - optional (default <code class="inline">false</code>), the stage will not be accessible as a build target, only from other stages.</li><li><code class="inline">cache</code> - optional (default <code class="inline">true</code>), the stage will be cached, the stage will be built from scratch every time if set to <code class="inline">false</code>.</li></ul>
+<p>Starts a new stage <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#from"><code class="inline">FROM</code></a> the given base image.</p><pre><code class="makeup elixir" translate="no"><span class="n">stage</span><span class="p" data-group-id="group-1">(</span><span class="s">&quot;build&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">from</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;golang:1.23&quot;</span><span class="p" data-group-id="group-1">)</span></code></pre><p>the optional <code class="inline">private</code> and <code class="inline">cache</code> options can be used to control the behavior of the stage:</p><ul><li><code class="inline">description</code> - optional stage description</li><li><code class="inline">private</code> - optional (default <code class="inline">false</code>), the stage will not be accessible as a build target, only from other stages.</li><li><code class="inline">cache</code> - optional (default <code class="inline">true</code>), the stage will be cached, the stage will be built from scratch every time if set to <code class="inline">false</code>.</li></ul>
   </section>
 </section>
 <section class="detail" id="stopsignal/2">
@@ -1122,11 +1122,11 @@ source, or the checkout of a git source. It does not include <code class="inline
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> stopsignal(<a href="#t:t/0">t</a>(), name :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()) :: <a href="#t:t/0">t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> stopsignal(<a href="#t:t/0">t</a>(), name :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#stopsignal"><code class="inline">STOPSIGNAL</code></a> instruction.</p>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#stopsignal"><code class="inline">STOPSIGNAL</code></a> instruction.</p>
   </section>
 </section>
 <section class="detail" id="user/2">
@@ -1146,11 +1146,11 @@ source, or the checkout of a git source. It does not include <code class="inline
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> user(<a href="#t:t/0">t</a>(), user :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()) :: <a href="#t:t/0">t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> user(<a href="#t:t/0">t</a>(), user :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#user"><code class="inline">USER</code></a> instruction.</p>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#user"><code class="inline">USER</code></a> instruction.</p>
   </section>
 </section>
 <section class="detail" id="volume/2">
@@ -1170,11 +1170,11 @@ source, or the checkout of a git source. It does not include <code class="inline
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> volume(<a href="#t:t/0">t</a>(), volume :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>() | [<a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>(), ...]) :: <a href="#t:t/0">t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> volume(<a href="#t:t/0">t</a>(), volume :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), ...]) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#volume"><code class="inline">VOLUME</code></a> instruction.</p>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#volume"><code class="inline">VOLUME</code></a> instruction.</p>
   </section>
 </section>
 <section class="detail" id="workdir/2">
@@ -1194,11 +1194,11 @@ source, or the checkout of a git source. It does not include <code class="inline
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> workdir(<a href="#t:t/0">t</a>(), workdir :: <a href="https://hexdocs.pm/elixir/String.html#t:t/0">String.t</a>()) :: <a href="#t:t/0">t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> workdir(<a href="#t:t/0">t</a>(), workdir :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) :: <a href="#t:t/0">t</a>()</pre>
 
       </div>
 
-<p>Adds a <a href="https://docs.docker.com/reference/dockerfile/#workdir"><code class="inline">WORKDIR</code></a> instruction.</p>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#workdir"><code class="inline">WORKDIR</code></a> instruction.</p>
   </section>
 </section>
 
@@ -1220,7 +1220,7 @@ source, or the checkout of a git source. It does not include <code class="inline
 
         <p class="built-using">
           Built using
-          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.1) for the
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.5) for the
 
             <a href="https://elixir-lang.org" title="Elixir" target="_blank" translate="no">Elixir programming language</a>
 
