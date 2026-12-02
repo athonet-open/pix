@@ -82,8 +82,8 @@ defmodule Pix.Command.ShellTest do
     assert Enum.any?(option_values(run_argv, "--env"), &String.starts_with?(&1, "GIT_SSH_COMMAND=ssh "))
   end
 
-  @tag :linux
   test "--ssh default forwards the SSH agent socket only when SSH_AUTH_SOCK is set, and ignores empty key paths" do
+    System.put_env("PIX_HOST_OS", "Linux")
     System.put_env("SSH_AUTH_SOCK", "/tmp/agent.sock")
     assert {:ok, _stdout, _stderr} = pix(["shell", "--ssh", "default", "--ssh", "id=", "app"])
 
@@ -96,6 +96,18 @@ defmodule Pix.Command.ShellTest do
     assert "SSH_AUTH_SOCK=/tmp/agent.sock" in option_values(forward_argv, "--env")
     refute Enum.any?(option_values(forward_argv, "--env"), &String.starts_with?(&1, "GIT_SSH_COMMAND="))
     refute Enum.any?(option_values(no_forward_argv, "--env"), &String.starts_with?(&1, "SSH_AUTH_SOCK="))
+  end
+
+  test "--ssh default forwards the Docker Desktop SSH agent socket on a Darwin host" do
+    System.put_env("PIX_HOST_OS", "Darwin")
+    System.put_env("SSH_AUTH_SOCK", "/tmp/agent.sock")
+
+    assert {:ok, _stdout, _stderr} = pix(["shell", "--ssh", "default", "app"])
+
+    assert [run_argv] = docker_run_calls()
+    socket = "/run/host-services/ssh-auth.sock"
+    assert "#{socket}:#{socket}" in option_values(run_argv, "--volume")
+    assert "SSH_AUTH_SOCK=#{socket}" in option_values(run_argv, "--env")
   end
 
   test "stops with the exit status of a failed shell build" do

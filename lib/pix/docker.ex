@@ -95,15 +95,12 @@ defmodule Pix.Docker do
   defp run_opts_ssh_agent_forward do
     ssh_sock =
       cond do
-        # coveralls-ignore-start
-        :os.type() == {:unix, :darwin} ->
+        Pix.Env.os() == "Darwin" ->
           Pix.Report.internal(
             ">>> detected Darwin OS - assuming 'docker desktop' environment for SSH socket forwarding\n"
           )
 
           @docker_desktop_socket
-
-        # coveralls-ignore-stop
 
         System.get_env("SSH_AUTH_SOCK") == nil ->
           Pix.Report.internal(">>> SSH socket NOT forwarded\n")
