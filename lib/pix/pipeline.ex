@@ -328,7 +328,7 @@ defmodule Pix.Pipeline do
   defp execute_tag(build_opts, dockerfile_path, cli_opts) do
     Pix.Report.info("\nTagging pipeline target #{inspect(cli_opts[:target])} as #{inspect(cli_opts[:tag])}\n\n")
 
-    build_opts = Enum.reject(build_opts, &(match?(:no_cache, &1) or match?({:no_cache_filter, _}, &1)))
+    build_opts = Enum.reject(build_opts, &run_only_option?/1)
     build_opts = build_opts ++ [target: cli_opts[:target], file: dockerfile_path]
     build_opts = add_run_tag_option(build_opts, cli_opts)
 
@@ -338,6 +338,11 @@ defmodule Pix.Pipeline do
 
     :ok
   end
+
+  # The options of the pipeline run that the build of the selected target for --tag or --save does not use.
+  @spec run_only_option?(Keyword.key() | {Keyword.key(), Keyword.value()}) :: boolean()
+  defp run_only_option?(opt),
+    do: match?(:no_cache, opt) or match?({:no_cache_filter, _}, opt) or match?({:target, _}, opt)
 
   @spec execute_save(Pix.Docker.opts(), Path.t(), run_cli_opts()) :: :ok
   defp execute_save(build_opts, dockerfile_path, cli_opts) do
@@ -354,7 +359,7 @@ defmodule Pix.Pipeline do
       "\nSaving pipeline target #{inspect(cli_opts[:target])} as #{inspect(cli_opts[:tag])} to #{save_path}\n\n"
     )
 
-    build_opts = Enum.reject(build_opts, &(match?(:no_cache, &1) or match?({:no_cache_filter, _}, &1)))
+    build_opts = Enum.reject(build_opts, &run_only_option?/1)
 
     build_opts =
       build_opts ++

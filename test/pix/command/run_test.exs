@@ -101,8 +101,7 @@ defmodule Pix.Command.RunTest do
     assert {:ok, _stdout, _stderr} = pix(["run" | @tag_opts] ++ ["app"])
 
     assert [_run_argv, tag_argv] = docker_build_calls()
-    # buildx builds the target of the last --target option
-    assert List.last(option_values(tag_argv, "--target")) == "app.build"
+    assert option_values(tag_argv, "--target") == ["app.build"]
     assert "--load" in tag_argv
     assert option_values(tag_argv, "--tag") == ["example/app:latest"]
   end
@@ -121,7 +120,7 @@ defmodule Pix.Command.RunTest do
     assert {:ok, _stdout, _stderr} = pix(["run" | @tag_opts] ++ ["--save", save_path, "app"])
 
     assert [_run_argv, save_argv, _tag_argv] = docker_build_calls()
-    assert List.last(option_values(save_argv, "--target")) == "app.build"
+    assert option_values(save_argv, "--target") == ["app.build"]
     assert option_values(save_argv, "--output") == ["type=docker,dest=#{save_path}"]
   end
 
