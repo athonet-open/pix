@@ -5,6 +5,7 @@ defmodule Fixture.Pipeline do
   @impl true
   def pipeline do
     pipeline("app", description: "Fixture pipeline", dockerignore: [".git", "_build"])
+    |> global_arg("LOG_LEVEL", "info", description: "Log level of the build")
     |> stage("app.base", from: "docker.io/library/alpine:3", private: true)
     |> arg("GREETING")
     |> stage("app.build", from: "app.base", description: "Build the app")

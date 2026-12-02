@@ -50,9 +50,13 @@ defmodule Pix.Command.Ls do
     IO.puts("")
   end
 
-  defp display_pipeline_details(%{definition_mod: mod, default_args: args}, definition) do
-    if args != %{} do
-      IO.puts("📝 Default Arguments:")
+  defp display_pipeline_details(%{definition_mod: mod, default_args: default_args}, definition) do
+    default_args = Map.new(default_args, fn {name, value} -> {name, %{default: value, description: nil}} end)
+
+    for {heading, args} <- [{"📝 Default Arguments:", default_args}, {"📝 Global Arguments:", definition.args_}],
+        args = visible_args(args),
+        args != [] do
+      IO.puts(heading)
       display_args(args, "   ")
       IO.puts("")
     end
@@ -97,7 +101,9 @@ defmodule Pix.Command.Ls do
     if private, do: IO.puts("      • Private: true")
     if not cache, do: IO.puts("      • Cache: #{IO.ANSI.format([:faint, "Disabled"])}")
 
-    if args != %{} do
+    args = visible_args(args)
+
+    if args != [] do
       IO.puts("      • Arguments:")
       display_args(args, "        - ")
     end
@@ -113,14 +119,15 @@ defmodule Pix.Command.Ls do
     IO.puts("")
   end
 
-  defp display_args(args, indent) do
-    for {arg_name, %{default: default, description: description}} <- args, not String.starts_with?(arg_name, "PIX_") do
-      desc_suffix = if description, do: " — #{description}", else: ""
+  defp visible_args(args) do
+    for {name, arg} <- args, name = to_string(name), not String.starts_with?(name, "PIX_"), do: {name, arg}
+  end
 
-      IO.puts([
-        indent,
-        IO.ANSI.format([:faint, :blue, arg_name, :reset, :faint, ": #{inspect(default)}#{desc_suffix}"])
-      ])
+  defp display_args(args, indent) do
+    for {name, arg} <- args do
+      summary = Pix.Pipeline.arg_summary(arg)
+      summary = if summary, do: ": #{summary}", else: ""
+      IO.puts([indent, IO.ANSI.format([:faint, :blue, name, :reset, :faint, summary])])
     end
   end
 end

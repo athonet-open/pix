@@ -37,16 +37,24 @@ defmodule Pix.Command.Completion do
         |> IO.puts()
 
       ["arg", pipeline_name, target] ->
-        Pix.Pipeline.build(config.pipelines[pipeline_name]).stages
+        definition = Pix.Pipeline.build(config.pipelines[pipeline_name])
+
+        definition.stages
         |> Enum.reject(& &1.private)
         |> Enum.find(&(&1.stage == target))
-        |> then(& &1.args_)
-        |> Map.keys()
-        |> Enum.join("\n")
+        |> then(&Map.merge(definition.args_, &1.args_))
+        |> Enum.map_join("\n", &arg_completion/1)
         |> IO.puts()
 
       _ ->
         :ok
+    end
+  end
+
+  defp arg_completion({arg_name, arg}) do
+    case Pix.Pipeline.arg_summary(arg) do
+      nil -> to_string(arg_name)
+      summary -> "#{arg_name}\t#{summary}"
     end
   end
 end

@@ -24,6 +24,19 @@ defmodule Pix.Pipeline do
 
   def output_dir, do: ".pipeline/output"
 
+  @doc """
+  Returns the default value and the description of an arg as one string, or `nil` if the arg has neither.
+  """
+  @spec arg_summary(%{default: nil | String.t(), description: nil | String.t()}) :: nil | String.t()
+  def arg_summary(%{default: default, description: description}) do
+    default = if default != nil, do: inspect(default)
+
+    case Enum.reject([default, description], &is_nil/1) do
+      [] -> nil
+      parts -> Enum.join(parts, " — ")
+    end
+  end
+
   @spec build(Pix.Config.pipeline(), cli_args :: [String.t()]) :: Pix.Pipeline.SDK.t()
   def build(pipeline, cli_args \\ []) do
     input = %Pix.Pipeline.Spec.Input{args: args(pipeline, cli_args)}

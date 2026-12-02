@@ -29,9 +29,20 @@ defmodule Pix.Command.CompletionTest do
     end
 
     @tag fixture: "run_spec"
-    test "lists the args of a target" do
+    test "lists the global args and the stage args of a target" do
       assert {:ok, stdout, _stderr} = pix(["__complete_fish", "arg", "app", "app.build"])
-      assert lines(stdout) == ["FROM_ENV", "GREETING", "PIX_PIPELINE_TARGET", "TOOL"]
+
+      assert lines(stdout) ==
+               ["FROM_ENV", "GREETING", "PIX_COMMIT_SHA", "PIX_PIPELINE_TARGET", "PIX_PROJECT_NAME", "TOOL"]
+    end
+
+    test "lists the args of a target with their default values and descriptions" do
+      assert {:ok, stdout, _stderr} = pix(["__complete_fish", "arg", "app", "app.test"])
+
+      assert lines(stdout) == [
+               "LOG_LEVEL\t\"info\" — Log level of the build",
+               "REPORT_FORMAT\t\"junit\" — Format of the test report"
+             ]
     end
 
     test "prints nothing for an unknown completion" do

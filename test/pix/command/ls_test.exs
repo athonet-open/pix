@@ -8,6 +8,8 @@ defmodule Pix.Command.LsTest do
 
     assert stdout =~ "📦 app\n"
     assert stdout =~ "📦 tools\n"
+    assert stdout =~ "📝 Default Arguments:\n   GREETING: \"hello\"\n"
+    assert stdout =~ "📝 Global Arguments:\n   LOG_LEVEL: \"info\" — Log level of the build\n"
     assert stdout =~ ~s(🎯 Default Targets: ["app.test"]\n)
     assert stdout =~ "▶️ app.build\n      • Description: Build the app\n"
 
@@ -22,6 +24,28 @@ defmodule Pix.Command.LsTest do
            """
 
     refute stdout =~ "app.base"
+  end
+
+  test "lists the private stages with --hidden" do
+    assert {:ok, stdout, _stderr} = pix(["ls", "--verbose", "--hidden", "app"])
+
+    assert stdout =~ """
+           ▶️ app.base
+                 • Private: true
+                 • Arguments:
+                   - GREETING
+           """
+  end
+
+  @tag fixture: "run_spec"
+  test "does not list the PIX_ built-in variables" do
+    assert {:ok, stdout, _stderr} = pix(["ls", "--verbose", "--hidden", "app"])
+
+    assert stdout =~
+             "📝 Default Arguments:\n   GREETING: \"hello\"\n   TOOL: \"default\"\n   UNDECLARED: \"default\"\n\n"
+
+    refute stdout =~ "Global Arguments"
+    refute stdout =~ "PIX_"
   end
 
   test "lists only the selected pipeline" do

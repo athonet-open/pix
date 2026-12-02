@@ -46,6 +46,12 @@ A stage that is not private. A user can select a target with `--target`.
 **Private stage**:
 A stage that only other stages can use. A user cannot select it as a target.
 
+**Global arg**:
+A build argument that a pipeline definition declares with `global_arg/4`. Pix writes it before the first stage of the Dockerfile. It can have a default value and a description.
+
+**Stage arg**:
+A build argument that a pipeline definition declares in a stage with `arg/4`. It can have a default value and a description.
+
 **Pipeline context**:
 The root directory of the pipeline source: the local path or the git checkout, without the sub-directory. A pipeline definition copies its own files from the pipeline context with `pipeline_ctx()`.
 _Avoid_: pipeline directory, the directory that contains `pipeline.exs`
