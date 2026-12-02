@@ -41,13 +41,11 @@ defmodule Pix.Command.Upgrade do
   defp upgrade(latest_version) do
     Pix.Report.info("Updating ...\n")
 
-    {_, 0} =
-      System.cmd("mix", ["escript.install", "--force", "github", @github_user_repo, "ref", "v#{latest_version}"],
-        into: IO.stream()
-      )
-
-    Pix.Report.info("Update complete\n")
-
-    :ok
+    case System.cmd("mix", ["escript.install", "--force", "github", @github_user_repo, "ref", "v#{latest_version}"],
+           into: IO.stream()
+         ) do
+      {_, 0} -> Pix.Report.info("Update complete\n")
+      {_, status} -> raise Pix.Error, "Upgrade failed: mix escript.install exited with status #{status}\n"
+    end
   end
 end

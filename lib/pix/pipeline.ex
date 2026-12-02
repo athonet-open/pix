@@ -33,7 +33,12 @@ defmodule Pix.Pipeline do
   @spec args(Pix.Config.pipeline(), cli_args :: [String.t()]) :: Pix.Config.args()
   def args(%{default_args: default_args, source: source}, cli_args \\ []) do
     builtins = Map.delete(pipeline_builtins_var("", source), "PIX_PIPELINE_TARGET")
+    resolve_args(default_args, builtins, cli_args)
+  end
 
+  # The --arg values take precedence over the built-in variables, the built-in variables over the default args.
+  @spec resolve_args(Pix.Config.args(), Pix.Config.args(), cli_args :: [String.t()]) :: Pix.Config.args()
+  defp resolve_args(default_args, builtins, cli_args) do
     default_args
     |> Map.merge(builtins)
     |> Map.merge(parse_cli_args(cli_args))
@@ -106,8 +111,7 @@ defmodule Pix.Pipeline do
 
     build_args =
       default_args
-      |> Map.merge(pipeline_builtins_var(pipeline_target, source))
-      |> Map.merge(parse_cli_args(cli_args))
+      |> resolve_args(pipeline_builtins_var(pipeline_target, source), cli_args)
       |> Map.filter(fn {name, _value} -> MapSet.member?(declared, name) or predefined_build_arg?(name) end)
 
     run_spec = %{
@@ -176,9 +180,9 @@ defmodule Pix.Pipeline do
   defp resolve_run_targets(definition, default_targets, cli_opts) do
     case {cli_opts[:target], default_targets} do
       {nil, []} ->
-        Pix.Report.error("The pipeline has no default targets, select a target with --target\n")
-        Pix.Report.error("Available run targets #{inspect(definition_targets(definition, :public))}\n")
-        System.halt(1)
+        raise Pix.Error,
+              "The pipeline has no default targets, select a target with --target\n" <>
+                "Available run targets #{inspect(definition_targets(definition, :public))}\n"
 
       {nil, default_targets} ->
         default_targets
@@ -194,9 +198,8 @@ defmodule Pix.Pipeline do
 
     for target <- targets do
       if target not in known_public_targets do
-        Pix.Report.error("Unknown target #{inspect(target)}\n")
-        Pix.Report.error("Available run targets #{inspect(known_public_targets)}\n")
-        System.halt(1)
+        raise Pix.Error,
+              "Unknown target #{inspect(target)}\n" <> "Available run targets #{inspect(known_public_targets)}\n"
       end
     end
 
@@ -311,7 +314,7 @@ defmodule Pix.Pipeline do
     build_opts = build_opts ++ [file: dockerfile_path]
     ssh_opts = Keyword.get_values(cli_opts, :ssh)
 
-    Pix.Docker.build(ssh_opts, build_opts, ".") |> halt_on_error()
+    Pix.Docker.build(ssh_opts, build_opts, ".") |> raise_on_error()
 
     if cli_opts[:output] do
       Pix.Report.info("\nExported pipeline outputs to #{output_dir()}:\n")
@@ -325,16 +328,21 @@ defmodule Pix.Pipeline do
   defp execute_tag(build_opts, dockerfile_path, cli_opts) do
     Pix.Report.info("\nTagging pipeline target #{inspect(cli_opts[:target])} as #{inspect(cli_opts[:tag])}\n\n")
 
-    build_opts = Enum.reject(build_opts, &(match?(:no_cache, &1) or match?({:no_cache_filter, _}, &1)))
+    build_opts = Enum.reject(build_opts, &run_only_option?/1)
     build_opts = build_opts ++ [target: cli_opts[:target], file: dockerfile_path]
     build_opts = add_run_tag_option(build_opts, cli_opts)
 
     ssh_opts = Keyword.get_values(cli_opts, :ssh)
 
-    Pix.Docker.build(ssh_opts, build_opts, ".") |> halt_on_error()
+    Pix.Docker.build(ssh_opts, build_opts, ".") |> raise_on_error()
 
     :ok
   end
+
+  # The options of the pipeline run that the build of the selected target for --tag or --save does not use.
+  @spec run_only_option?(Keyword.key() | {Keyword.key(), Keyword.value()}) :: boolean()
+  defp run_only_option?(opt),
+    do: match?(:no_cache, opt) or match?({:no_cache_filter, _}, opt) or match?({:target, _}, opt)
 
   @spec execute_save(Pix.Docker.opts(), Path.t(), run_cli_opts()) :: :ok
   defp execute_save(build_opts, dockerfile_path, cli_opts) do
@@ -351,7 +359,7 @@ defmodule Pix.Pipeline do
       "\nSaving pipeline target #{inspect(cli_opts[:target])} as #{inspect(cli_opts[:tag])} to #{save_path}\n\n"
     )
 
-    build_opts = Enum.reject(build_opts, &(match?(:no_cache, &1) or match?({:no_cache_filter, _}, &1)))
+    build_opts = Enum.reject(build_opts, &run_only_option?/1)
 
     build_opts =
       build_opts ++
@@ -364,7 +372,7 @@ defmodule Pix.Pipeline do
 
     ssh_opts = Keyword.get_values(cli_opts, :ssh)
 
-    Pix.Docker.build(ssh_opts, build_opts, ".") |> halt_on_error()
+    Pix.Docker.build(ssh_opts, build_opts, ".") |> raise_on_error()
 
     if compress? do
       Pix.Report.info("\nCompressing #{dest_path} ...\n")
@@ -385,8 +393,7 @@ defmodule Pix.Pipeline do
   @spec validate_shell_capability!(module(), Pix.Config.pipeline_name()) :: :ok
   defp validate_shell_capability!(definition_mod, pipeline_name) do
     unless function_exported?(definition_mod, :shell, 3) do
-      Pix.Report.error("Pipeline #{pipeline_name} does not provide a shell\n")
-      System.halt(1)
+      raise Pix.Error, "Pipeline #{pipeline_name} does not provide a shell\n"
     end
 
     :ok
@@ -397,9 +404,9 @@ defmodule Pix.Pipeline do
     known_targets = definition_targets(definition, :all)
 
     if shell_from_target not in [:default | known_targets] do
-      Pix.Report.error("Pipeline #{pipeline_name} does not define a #{shell_from_target} target\n")
-      Pix.Report.error("Available shell targets #{inspect(known_targets)}\n")
-      System.halt(1)
+      raise Pix.Error,
+            "Pipeline #{pipeline_name} does not define a #{shell_from_target} target\n" <>
+              "Available shell targets #{inspect(known_targets)}\n"
     end
 
     :ok
@@ -454,7 +461,7 @@ defmodule Pix.Pipeline do
     ssh_opts = Keyword.get_values(cli_opts, :ssh)
 
     Pix.Docker.build(ssh_opts, build_opts, ".")
-    |> halt_on_error()
+    |> raise_on_error()
 
     :ok
   end
@@ -484,7 +491,7 @@ defmodule Pix.Pipeline do
 
     shell_docker_image
     |> Pix.Docker.run(ssh_opts, opts, cmd_args)
-    |> halt_on_error()
+    |> raise_on_error()
 
     :ok
   end
@@ -562,7 +569,7 @@ defmodule Pix.Pipeline do
     end
   end
 
-  @spec halt_on_error(non_neg_integer()) :: :ok
-  defp halt_on_error(0), do: :ok
-  defp halt_on_error(status), do: System.halt(status)
+  @spec raise_on_error(non_neg_integer()) :: :ok
+  defp raise_on_error(0), do: :ok
+  defp raise_on_error(status), do: raise(Pix.Error, exit_status: status)
 end

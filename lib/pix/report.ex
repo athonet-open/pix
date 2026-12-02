@@ -4,9 +4,6 @@ defmodule Pix.Report do
   @pers_term {__MODULE__, :enabled}
   @device_pers_term {__MODULE__, :device}
 
-  @spec enable :: :ok
-  def enable, do: :persistent_term.put(@pers_term, true)
-
   @spec disable :: :ok
   def disable, do: :persistent_term.put(@pers_term, false)
 

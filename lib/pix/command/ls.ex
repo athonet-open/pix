@@ -9,15 +9,17 @@ defmodule Pix.Command.Ls do
     cli_opts = Keyword.merge(user_settings.command.ls.cli_opts, cli_opts)
     verbose? = Keyword.get(cli_opts, :verbose, false)
     hidden? = Keyword.get(cli_opts, :hidden, false)
-    pipelines = config.pipelines
 
     pipelines =
       case args do
-        [pipeline_name] when is_map_key(pipelines, pipeline_name) ->
-          Map.take(pipelines, [pipeline_name])
+        [] ->
+          config.pipelines
+
+        [pipeline_name] ->
+          %{pipeline_name => Pix.Config.pipeline!(config, pipeline_name)}
 
         _ ->
-          pipelines
+          raise Pix.Error, "'ls' command accepts at most one pipeline but got #{inspect(args)}\n"
       end
 
     display_pipelines(pipelines, verbose?, hidden?)

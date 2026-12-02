@@ -17,13 +17,16 @@ defmodule Pix2Pix.Pipeline do
     |> stage_deps_get()
     |> stage_deps("dev")
     |> stage_deps("prod")
+    |> stage_deps("test")
     |> stage_compile("dev")
     |> stage_compile("prod")
+    |> stage_compile("test")
     |> stage_dialyzer_plt()
     |> stage_dialyzer()
     |> stage_format()
     |> stage_credo()
     |> stage_docs()
+    |> stage_test()
     |> stage_escript()
     |> stage_app()
   end
@@ -109,6 +112,14 @@ defmodule Pix2Pix.Pipeline do
     |> copy("guides", "guides")
     |> run("mix docs")
     |> output("#{@workdir}/doc")
+  end
+
+  defp stage_test(pipeline) do
+    pipeline
+    |> stage("pix.test", from: "pix.compile_test", description: "Run the tests with the coverage gate")
+    |> copy("coveralls.json", ".")
+    |> copy("test", "./test")
+    |> run("mix coveralls")
   end
 
   defp stage_escript(pipeline) do

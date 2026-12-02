@@ -16,8 +16,8 @@ defmodule Pix.Docker do
   @type opts() :: [Keyword.key() | {Keyword.key(), Keyword.value()}]
 
   @spec buildx_builder :: String.t() | nil
-  defp buildx_builder, do: :persistent_term.get(:pix_buildx_builder, nil)
-  defp set_buildx_builder(builder_id), do: :persistent_term.put(:pix_buildx_builder, builder_id)
+  defp buildx_builder, do: :persistent_term.get({__MODULE__, :buildx_builder}, nil)
+  defp set_buildx_builder(builder_id), do: :persistent_term.put({__MODULE__, :buildx_builder}, builder_id)
 
   @spec setup_buildx :: :ok
   def setup_buildx do
@@ -29,16 +29,13 @@ defmodule Pix.Docker do
         :ok
 
       buildkit_version ->
-        set_buildx_builder("pix-buildkit-#{buildkit_version}-")
+        set_buildx_builder(pix_buildx_builder(buildkit_version))
         create_buildx_builder(buildkit_version)
     end
   end
 
-  @spec version :: map()
-  def version do
-    {json, 0} = System.cmd("docker", ~w[version --format json])
-    Jason.decode!(json)
-  end
+  @spec pix_buildx_builder(String.t()) :: String.t()
+  def pix_buildx_builder(buildkit_version), do: "pix-buildkit-#{buildkit_version}-"
 
   @spec info :: {:ok, map()} | {:error, String.t()}
   def info do
@@ -98,7 +95,7 @@ defmodule Pix.Docker do
   defp run_opts_ssh_agent_forward do
     ssh_sock =
       cond do
-        :os.type() == {:unix, :darwin} ->
+        Pix.Env.os() == "Darwin" ->
           Pix.Report.internal(
             ">>> detected Darwin OS - assuming 'docker desktop' environment for SSH socket forwarding\n"
           )
@@ -213,16 +210,14 @@ defmodule Pix.Docker do
 
         case Enum.find(info["ClientInfo"]["Plugins"], &match?(%{"Name" => "buildx"}, &1)) do
           nil ->
-            Pix.Report.error("buildx plugin not installed\n")
-            System.halt(1)
+            raise Pix.Error, "buildx plugin not installed\n"
 
           %{"Version" => version} ->
             Pix.Report.internal("buildx plugin version #{version})\n\n")
         end
 
-      {err, _} ->
-        Pix.Report.error("Cannot run docker\n\n#{err}\n")
-        System.halt(1)
+      {:error, err} ->
+        raise Pix.Error, "Cannot run docker\n\n#{err}\n"
     end
   end
 

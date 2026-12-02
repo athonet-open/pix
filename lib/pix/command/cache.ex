@@ -21,8 +21,7 @@ defmodule Pix.Command.Cache do
         clear(config)
 
       cmd ->
-        Pix.Report.error("Unknow cache command #{inspect(cmd)}\n")
-        System.halt(1)
+        raise Pix.Error, "Unknow cache command #{inspect(cmd)}\n"
     end
 
     :ok
@@ -58,7 +57,7 @@ defmodule Pix.Command.Cache do
           default_builder
 
         buildkit_version ->
-          "pix-buildkit-#{buildkit_version}"
+          Pix.Docker.pix_buildx_builder(buildkit_version)
       end
 
     Pix.Report.info("  builder: #{builder}\n")
@@ -123,7 +122,7 @@ defmodule Pix.Command.Cache do
         end
 
         Pix.Report.info("\nRun 'pix cache update' to update.\n")
-        System.halt(1)
+        raise Pix.Error
     end
 
     :ok

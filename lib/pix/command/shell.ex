@@ -19,8 +19,7 @@ defmodule Pix.Command.Shell do
         Pix.Pipeline.shell(pipeline_name, Pix.Config.pipeline!(config, pipeline_name), cli_opts, cmd_args)
 
       _ ->
-        Pix.Report.error("'shell' command accept exactly one pipeline but got #{inspect(args)}\n")
-        System.halt(1)
+        raise Pix.Error, "'shell' command requires a pipeline\n"
     end
 
     :ok

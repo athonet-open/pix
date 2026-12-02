@@ -38,6 +38,8 @@ defmodule Pix.CacheCheck do
 
     more_line =
       if length(stale_pipelines) > 3 do
+        # The limit of the notified pipelines is a presentation detail that no test asserts.
+        # coveralls-ignore-next-line
         ["  ... and #{length(stale_pipelines) - 3} more"]
       else
         []

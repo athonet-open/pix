@@ -23,8 +23,7 @@ defmodule Pix.Command.Run do
         Pix.Pipeline.run(Pix.Config.pipeline!(config, pipeline_name), cli_opts)
 
       _ ->
-        Pix.Report.error("'run' command accept exactly one pipeline but got #{inspect(args)}\n")
-        System.halt(1)
+        raise Pix.Error, "'run' command accepts exactly one pipeline but got #{inspect(args)}\n"
     end
 
     :ok
@@ -42,14 +41,12 @@ defmodule Pix.Command.Run do
   @spec validate_cli_opts!(OptionParser.parsed()) :: :ok
   defp validate_cli_opts!(cli_opts) do
     if Keyword.has_key?(cli_opts, :tag) and not Keyword.has_key?(cli_opts, :target) do
-      Pix.Report.error("--tag option requires a --target\n")
-      System.halt(1)
+      raise Pix.Error, "--tag option requires a --target\n"
     end
 
     if Keyword.has_key?(cli_opts, :save) and
          (not Keyword.has_key?(cli_opts, :target) or not Keyword.has_key?(cli_opts, :tag)) do
-      Pix.Report.error("--save option requires both --target and --tag\n")
-      System.halt(1)
+      raise Pix.Error, "--save option requires both --target and --tag\n"
     end
 
     :ok

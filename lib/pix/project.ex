@@ -158,8 +158,7 @@ defmodule Pix.Project do
     config = Pix.Config.loaded()
 
     if config == nil do
-      Pix.Report.error("No project loaded, run_spec/1 needs the project that pix loads from .pix.exs\n")
-      System.halt(1)
+      raise Pix.Error, "No project loaded, run_spec/1 needs the project that pix loads from .pix.exs\n"
     end
 
     Pix.Pipeline.run_spec(Pix.Config.pipeline!(config, pipeline_name), Pix.UserSettings.loaded().command.run.cli_opts)

@@ -184,6 +184,8 @@ defmodule Pix.Pipeline.SDK do
   It's used to declare the output of the stage.
   """
   @spec output(t(), Path.t() | [Path.t(), ...]) :: t()
+  def output(%__MODULE__{stages: []}, _path), do: raise_no_stage()
+
   def output(%__MODULE__{} = pipeline, path) do
     {_, pipeline} =
       get_and_update_in(
@@ -301,14 +303,7 @@ defmodule Pix.Pipeline.SDK do
   def global_arg(%__MODULE__{} = pipeline, name, default_value \\ nil, opts \\ []) do
     opts = Keyword.validate!(opts, description: nil)
 
-    iargs =
-      if default_value == nil do
-        [to_string(name)]
-      else
-        ["#{name}=#{inspect(default_value)}"]
-      end
-
-    args = [{"ARG", [], iargs} | pipeline.args]
+    args = [{"ARG", [], arg_iargs(name, default_value)} | pipeline.args]
     args_ = Map.put(pipeline.args_, name, %{default: default_value, description: opts[:description]})
 
     %__MODULE__{pipeline | args: args, args_: args_}
@@ -325,14 +320,7 @@ defmodule Pix.Pipeline.SDK do
   def arg(%__MODULE__{} = pipeline, name, default_value \\ nil, opts \\ []) do
     opts = Keyword.validate!(opts, description: nil)
 
-    iargs =
-      if default_value == nil do
-        [to_string(name)]
-      else
-        ["#{name}=#{inspect(default_value)}"]
-      end
-
-    pipeline = append_instruction(pipeline, "ARG", [], iargs)
+    pipeline = append_instruction(pipeline, "ARG", [], arg_iargs(name, default_value))
 
     {_, pipeline} =
       get_and_update_in(
@@ -406,9 +394,7 @@ defmodule Pix.Pipeline.SDK do
   @spec append_instruction(t(), command(), options(), iargs()) :: t()
   def append_instruction(pipeline, command, options \\ [], iargs)
 
-  def append_instruction(%__MODULE__{stages: []}, _, _, _) do
-    raise("No stage defined. Use `stage/3` to start a stage first.")
-  end
+  def append_instruction(%__MODULE__{stages: []}, _, _, _), do: raise_no_stage()
 
   def append_instruction(
         %__MODULE__{stages: [stage | rest_stages]} = pipeline,
@@ -438,7 +424,18 @@ defmodule Pix.Pipeline.SDK do
       |> Enum.reverse()
       |> Enum.map_join("\n\n", &serialize_stage/1)
 
-    parser_directives_string <> "\n" <> global_args_string <> "\n" <> stages_string
+    [parser_directives_string, global_args_string, stages_string]
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.join("\n")
+  end
+
+  @spec arg_iargs(String.t() | atom(), nil | String.t()) :: iargs()
+  defp arg_iargs(name, nil), do: [to_string(name)]
+  defp arg_iargs(name, default_value), do: ["#{name}=#{inspect(default_value)}"]
+
+  @spec raise_no_stage :: no_return()
+  defp raise_no_stage do
+    raise("No stage defined. Use `stage/3` to start a stage first.")
   end
 
   @spec shell_or_exec_form(String.t() | [String.t()]) :: iargs()

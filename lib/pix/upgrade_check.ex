@@ -23,6 +23,8 @@ defmodule Pix.UpgradeCheck do
         end
 
       _ ->
+        # A check that is not done or that failed. No test asserts this case: it has no output.
+        # coveralls-ignore-next-line
         Task.shutdown(task, :brutal_kill)
     end
 
@@ -32,19 +34,15 @@ defmodule Pix.UpgradeCheck do
   @spec get_latest_version_from_github() :: {:ok, String.t()} | {:error, term()} | nil
   def get_latest_version_from_github do
     timeout = 3_000
-    endpoint_uri = "https://api.github.com/repos/#{@github_user_repo}/tags?per_page=1"
+    github_api_url = Application.get_env(:pix, :github_api_url, "https://api.github.com")
+    endpoint_uri = "#{github_api_url}/repos/#{@github_user_repo}/tags?per_page=1"
     headers = [{~c"User-Agent", ~c"pix"}, {~c"Accept", ~c"application/vnd.github+json"}]
 
     case :httpc.request(:get, {endpoint_uri, headers}, [timeout: timeout], []) do
       {:ok, {{_, 200, _}, _headers, body}} ->
-        body = body |> IO.iodata_to_binary() |> Jason.decode!()
-
-        case body do
-          [%{"name" => "v" <> latest_tag}] ->
-            {:ok, latest_tag}
-
-          _ ->
-            {:error, "Failed to parse latest version from GitHub"}
+        case body |> IO.iodata_to_binary() |> Jason.decode() do
+          {:ok, [%{"name" => "v" <> latest_tag}]} -> {:ok, latest_tag}
+          _ -> {:error, "Failed to parse latest version from GitHub"}
         end
 
       {:ok, {{_, status, _}, _headers, _body}} ->

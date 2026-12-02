@@ -15,9 +15,11 @@ defmodule Pix.Helper do
         Code.compiler_options(ignore_module_conflict: false)
         res
       rescue
+        e in Pix.Error ->
+          reraise e, __STACKTRACE__
+
         e ->
-          Pix.Report.error(Exception.message(e) <> "\n")
-          System.halt(1)
+          reraise Pix.Error, [message: Exception.message(e) <> "\n"], __STACKTRACE__
       end
 
     case res do
@@ -26,7 +28,7 @@ defmodule Pix.Helper do
         module
 
       _ ->
-        raise "Expected #{path} to define exactly one module per file"
+        raise Pix.Error, "Expected #{path} to define exactly one module per file\n"
     end
   end
 
@@ -37,9 +39,11 @@ defmodule Pix.Helper do
     Code.compiler_options(ignore_module_conflict: false)
     res
   rescue
+    e in Pix.Error ->
+      reraise e, __STACKTRACE__
+
     e ->
-      Pix.Report.error(Exception.message(e) <> "\n")
-      System.halt(1)
+      reraise Pix.Error, [message: Exception.message(e) <> "\n"], __STACKTRACE__
   end
 
   @spec option_parser_parse!(OptionParser.argv(), OptionParser.options()) ::
@@ -51,8 +55,7 @@ defmodule Pix.Helper do
 
       {_, _, invalid} ->
         msgs = Enum.map_join(invalid, "\n", fn {opt, _} -> "  invalid option: #{opt}" end)
-        Pix.Report.error("#{msgs}\n")
-        System.halt(1)
+        raise Pix.Error, "#{msgs}\n"
     end
   end
 end

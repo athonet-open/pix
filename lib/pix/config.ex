@@ -93,9 +93,9 @@ defmodule Pix.Config do
         pipeline
 
       pipelines ->
-        Pix.Report.error("Unknown pipeline #{inspect(pipeline_name)}\n")
-        Pix.Report.error("Available pipelines #{inspect(pipelines |> Map.keys() |> Enum.sort())}\n")
-        System.halt(1)
+        raise Pix.Error,
+              "Unknown pipeline #{inspect(pipeline_name)}\n" <>
+                "Available pipelines #{inspect(pipelines |> Map.keys() |> Enum.sort())}\n"
     end
   end
 
@@ -116,9 +116,7 @@ defmodule Pix.Config do
         pix_exs
 
       errors ->
-        Pix.Report.error("Invalid project manifest .pix.exs:\n")
-        Enum.each(errors, &Pix.Report.error("  - #{&1}\n"))
-        System.halt(1)
+        raise Pix.Error, "Invalid project manifest .pix.exs:\n" <> Enum.map_join(errors, &"  - #{&1}\n")
     end
   end
 
@@ -134,7 +132,10 @@ defmodule Pix.Config do
       ordered: false,
       timeout: :infinity
     )
-    |> Stream.run()
+    |> Enum.each(fn
+      {:ok, :ok} -> :ok
+      {:ok, {:error, err_msg}} -> raise Pix.Error, err_msg
+    end)
 
     # Resolve the pipeline context and the pipeline definition module of each pipeline
     pipelines =
@@ -163,12 +164,15 @@ defmodule Pix.Config do
     %{uri: uri, ref: ref}
   end
 
-  @spec fetch_git_source(uri :: String.t(), ref :: String.t()) :: :ok
+  # Runs in a task, so it returns the error for the caller to raise
+  @spec fetch_git_source(uri :: String.t(), ref :: String.t()) :: :ok | {:error, String.t()}
   defp fetch_git_source(uri, ref) do
     checkout_dir = pipeline_checkout_dir(uri, ref)
     cmd_opts = [stderr_to_stdout: true, cd: checkout_dir]
 
-    if not File.dir?(checkout_dir) do
+    if File.dir?(checkout_dir) do
+      :ok
+    else
       Pix.Report.internal("Fetching git pipeline source #{uri} (#{ref}) ... ")
 
       File.mkdir_p!(checkout_dir)
@@ -179,14 +183,10 @@ defmodule Pix.Config do
 
         {err_msg, _} ->
           Pix.Report.internal("error\n\n")
-          Pix.Report.error(err_msg)
-
           File.rm_rf!(checkout_dir)
-          System.halt(1)
+          {:error, err_msg}
       end
     end
-
-    :ok
   end
 
   @spec require_definition(source()) :: {context_dir :: Path.t(), definition_mod :: Pix.Pipeline.Project.t()}
@@ -201,9 +201,7 @@ defmodule Pix.Config do
     pipeline_exs_path = Path.join(pipeline_exs_dir, "pipeline.exs")
 
     if not File.exists?(pipeline_exs_path) do
-      Pix.Report.error("Pipeline definition '#{pipeline_exs_path}' not found in pipeline source #{inspect(source)}\n")
-
-      System.halt(1)
+      raise Pix.Error, "Pipeline definition '#{pipeline_exs_path}' not found in pipeline source #{inspect(source)}\n"
     end
 
     definition_mod = Pix.Helper.compile_file(pipeline_exs_path)

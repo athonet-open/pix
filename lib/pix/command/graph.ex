@@ -21,8 +21,7 @@ defmodule Pix.Command.Graph do
         end
 
       _ ->
-        Pix.Report.error("'graph' command accept exactly one pipeline but got #{inspect(args)}\n")
-        System.halt(1)
+        raise Pix.Error, "'graph' command accepts exactly one pipeline but got #{inspect(args)}\n"
     end
 
     :ok
