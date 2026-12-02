@@ -49,7 +49,7 @@ defmodule Pix.UserSettings do
 
   @doc false
   @spec settings_path :: Path.t()
-  def settings_path, do: Path.join(System.user_home!(), ".config/pix/settings.exs")
+  def settings_path, do: Path.join(System.get_env("HOME") || System.user_home!(), ".config/pix/settings.exs")
 
   @doc false
   @spec loaded :: t()
