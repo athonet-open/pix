@@ -17,6 +17,7 @@ defmodule Pix.CommandCase do
 
   use ExUnit.CaseTemplate
 
+  import ExUnit.Assertions
   import ExUnit.CaptureIO
 
   @fixtures_dir Path.expand("../fixtures", __DIR__)
@@ -98,6 +99,13 @@ defmodule Pix.CommandCase do
     after
       Application.put_env(:elixir, :ansi_enabled, ansi_enabled)
     end
+  end
+
+  @doc "Asserts that the pix command `command` without a pipeline fails because it requires exactly one pipeline."
+  @spec assert_one_pipeline_required(String.t()) :: true
+  def assert_one_pipeline_required(command) do
+    assert {%Pix.Error{message: message}, _stdout, _stderr} = pix([command])
+    assert message == "'#{command}' command accept exactly one pipeline but got []\n"
   end
 
   @doc """

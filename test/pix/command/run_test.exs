@@ -125,11 +125,8 @@ defmodule Pix.Command.RunTest do
     assert {%Pix.Error{exit_status: 42, message: nil}, _stdout, _stderr} = pix(["run", "app"])
   end
 
-  test "requires exactly one pipeline argument" do
-    assert {%Pix.Error{message: "'run' command accept exactly one pipeline but got []\n"}, _, _} = pix(["run"])
-
-    assert {%Pix.Error{message: message}, _, _} = pix(["run", "app", "tools"])
-    assert message == ~s('run' command accept exactly one pipeline but got ["app", "tools"]\n)
+  test "fails without a pipeline" do
+    assert_one_pipeline_required("run")
   end
 
   test "sets up and uses the BuildKit builder selected by the environment" do

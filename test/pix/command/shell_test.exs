@@ -94,8 +94,7 @@ defmodule Pix.Command.ShellTest do
     assert [_run_argv] = docker_run_calls()
   end
 
-  test "requires a pipeline argument" do
-    assert {%Pix.Error{message: "'shell' command accept exactly one pipeline but got []\n"}, _stdout, _stderr} =
-             pix(["shell"])
+  test "fails without a pipeline" do
+    assert_one_pipeline_required("shell")
   end
 end

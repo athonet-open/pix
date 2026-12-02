@@ -14,4 +14,9 @@ defmodule PixTest do
 
     assert message == "  invalid option: --unknown\n  invalid option: --verbose\n"
   end
+
+  test "version prints the version" do
+    assert {:ok, stdout, _stderr} = pix(["version"])
+    assert stdout == "#{Application.fetch_env!(:pix, :version)}\n"
+  end
 end

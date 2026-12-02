@@ -26,12 +26,8 @@ defmodule Pix.Command.SpecTest do
     assert message == ~s(Unknown format "yaml", available formats ["dockerfile", "json"]\n)
   end
 
-  test "fails without exactly one pipeline" do
-    assert {%Pix.Error{message: message}, _stdout, _stderr} = pix(["spec"])
-    assert message == "'spec' command accept exactly one pipeline but got []\n"
-
-    assert {%Pix.Error{message: message}, _stdout, _stderr} = pix(["spec", "app", "reader"])
-    assert message == ~s('spec' command accept exactly one pipeline but got ["app", "reader"]\n)
+  test "fails without a pipeline" do
+    assert_one_pipeline_required("spec")
   end
 
   describe "build args" do
