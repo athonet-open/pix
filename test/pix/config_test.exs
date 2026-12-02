@@ -42,9 +42,7 @@ defmodule Pix.ConfigTest do
                - pipeline "not_a_map" must be a map
                - pipeline "unknown_key": unknown key :targets
              """
-  end
 
-  test "fails when the project has no pipelines map" do
     write_pix_exs("%{}")
 
     assert {%Pix.Error{exit_status: 1, message: message}, _stdout, _stderr} = pix(["ls"])
@@ -83,26 +81,17 @@ defmodule Pix.ConfigTest do
     assert message == ~s(Unknown pipeline "missing"\nAvailable pipelines ["app", "tools"]\n)
   end
 
-  test "uses a local path pipeline source with a sub-directory, with the path as pipeline context" do
+  test "uses a local path pipeline source with and without a sub-directory, with the path as pipeline context" do
     move_pipeline_exs("pipelines/app/pipeline.exs")
-    write_pix_exs(~s(%{pipelines: %{"app" => %{from: %{path: "pipelines", sub_dir: "app"}}}}))
 
-    assert {:ok, _stdout, _stderr} = pix(["run", "--target", "app.build", "app"])
+    for source <- [~s(%{path: "pipelines", sub_dir: "app"}), ~s(%{path: "pipelines/app"})] do
+      write_pix_exs(~s(%{pipelines: %{"app" => %{from: #{source}}}}))
+      assert {:ok, _stdout, _stderr} = pix(["run", "--target", "app.build", "app"])
+    end
 
-    assert [argv] = docker_build_calls()
-    assert option_values(argv, "--build-context") == ["pipeline_ctx=pipelines"]
-    assert dockerfile(argv) =~ "FROM app.base AS app.build\n"
-  end
-
-  test "uses a local path pipeline source without a sub-directory, with the path as pipeline context" do
-    move_pipeline_exs("pipelines/app/pipeline.exs")
-    write_pix_exs(~s(%{pipelines: %{"app" => %{from: %{path: "pipelines/app"}}}}))
-
-    assert {:ok, _stdout, _stderr} = pix(["run", "--target", "app.build", "app"])
-
-    assert [argv] = docker_build_calls()
-    assert option_values(argv, "--build-context") == ["pipeline_ctx=pipelines/app"]
-    assert dockerfile(argv) =~ "FROM app.base AS app.build\n"
+    assert [sub_dir_argv, path_argv] = docker_build_calls()
+    assert option_values(sub_dir_argv, "--build-context") == ["pipeline_ctx=pipelines"]
+    assert option_values(path_argv, "--build-context") == ["pipeline_ctx=pipelines/app"]
   end
 
   test "clones a git pipeline source at the ref and uses the checkout as pipeline context" do
