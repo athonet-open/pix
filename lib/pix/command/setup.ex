@@ -1,6 +1,9 @@
 defmodule Pix.Command.Setup do
   @moduledoc false
 
+  # The setup wizard reads interactive input from fd 0.
+  # coveralls-ignore-start
+
   @spec cmd(OptionParser.argv()) :: :ok
   def cmd(_argv) do
     Pix.IO.with_input(fn -> do_setup() end)
@@ -33,4 +36,6 @@ defmodule Pix.Command.Setup do
         :ok
     end
   end
+
+  # coveralls-ignore-stop
 end

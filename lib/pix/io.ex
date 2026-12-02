@@ -1,6 +1,10 @@
 defmodule Pix.IO do
   @moduledoc false
 
+  # The prompts and the formatted output below are used only by the setup wizard,
+  # which reads interactive input from fd 0.
+  # coveralls-ignore-start
+
   @doc """
   Ask a yes/no question. Returns `true` for yes, `false` for no.
   Default is used when user presses Enter without input.
@@ -212,6 +216,8 @@ defmodule Pix.IO do
     note(footer <> "\n")
   end
 
+  # coveralls-ignore-stop
+
   @doc """
   Print a yellow notification box with a title and content lines.
   Lines are displayed inside a bordered box. Use empty strings for blank separator lines.
@@ -256,6 +262,8 @@ defmodule Pix.IO do
     end
   end
 
+  # coveralls-ignore-start
+
   # Instead of IO.gets/1 we read from fd 0 via a Port because the escript runs
   # with -noinput (the BEAM's IO system never opens stdin). This is intentional:
   # `pix shell` spawns Docker via Port with :nouse_stdio, so Docker inherits
@@ -295,4 +303,6 @@ defmodule Pix.IO do
       {^port, {:data, {:noeol, line}}} -> line
     end
   end
+
+  # coveralls-ignore-stop
 end

@@ -1,6 +1,9 @@
 defmodule Pix.SetupWizard do
   @moduledoc false
 
+  # The setup wizard reads interactive input from fd 0.
+  # coveralls-ignore-start
+
   @doc """
   Run the interactive setup wizard.
   Returns `{:ok, settings_map}` if the user completes or skips the wizard,
@@ -222,4 +225,6 @@ defmodule Pix.SetupWizard do
       }
     }
   end
+
+  # coveralls-ignore-stop
 end

@@ -121,6 +121,8 @@ defmodule Pix do
         not Pix.IO.tty?() or
         File.regular?(Pix.UserSettings.settings_path())
 
+    # The setup wizard reads interactive input from fd 0.
+    # coveralls-ignore-start
     unless skip? do
       Pix.Report.internal("No user settings found. Starting setup wizard...\n")
 
@@ -133,5 +135,7 @@ defmodule Pix do
           Pix.SetupWizard.save(%{})
       end
     end
+
+    # coveralls-ignore-stop
   end
 end
