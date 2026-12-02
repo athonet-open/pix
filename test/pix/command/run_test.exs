@@ -3,6 +3,8 @@ defmodule Pix.Command.RunTest do
 
   @moduletag fixture: "project"
 
+  @tag_opts ["--target", "app.build", "--tag", "example/app:latest"]
+
   test "builds the default targets of the pipeline with docker buildx build" do
     assert {:ok, _stdout, _stderr} = pix(["run", "app"])
 
@@ -17,5 +19,130 @@ defmodule Pix.Command.RunTest do
     dockerfile = File.read!(dockerfile_path)
     assert dockerfile =~ "FROM docker.io/library/alpine:3 AS app.base\n"
     assert dockerfile =~ ~s(FROM scratch AS app.pipeline\nCOPY --from="app.test" /pix.nothing* /)
+  end
+
+  test "builds the selected target instead of the default targets" do
+    assert {:ok, _stdout, _stderr} = pix(["run", "--target", "app.build", "app"])
+
+    assert [argv] = docker_build_calls()
+    assert [dockerfile_path] = option_values(argv, "--file")
+    dockerfile = File.read!(dockerfile_path)
+    assert dockerfile =~ ~s(FROM scratch AS app.pipeline\nCOPY --from="app.build" /pix.nothing* /)
+    refute dockerfile =~ ~s(COPY --from="app.test")
+  end
+
+  test "fails when the pipeline has no default targets" do
+    assert {%Pix.Error{message: message}, _stdout, _stderr} = pix(["run", "tools"])
+
+    assert message ==
+             "The pipeline has no default targets, select a target with --target\n" <>
+               ~s(Available run targets ["app.test", "app.build"]\n)
+  end
+
+  test "fails for an unknown target and a private stage" do
+    for target <- ["missing", "app.base"] do
+      assert {%Pix.Error{message: message}, _stdout, _stderr} = pix(["run", "--target", target, "app"])
+      assert message == ~s(Unknown target "#{target}"\nAvailable run targets ["app.test", "app.build"]\n)
+    end
+  end
+
+  test "passes run options and stage cache settings to docker buildx" do
+    assert {:ok, _stdout, _stderr} =
+             pix([
+               "run",
+               "--no-cache-filter",
+               "app.build",
+               "--progress",
+               "plain",
+               "--secret",
+               "id=token,env=TOKEN",
+               "--ssh",
+               "default",
+               "app"
+             ])
+
+    assert [argv] = docker_build_calls()
+    assert option_values(argv, "--no-cache-filter") |> Enum.sort() == ["app.build", "app.test"]
+    assert option_values(argv, "--progress") == ["plain"]
+    assert option_values(argv, "--secret") == ["id=token,env=TOKEN"]
+    assert option_values(argv, "--ssh") == ["default"]
+  end
+
+  test "passes --no-cache and omits cache filters" do
+    assert {:ok, _stdout, _stderr} = pix(["run", "--no-cache", "app"])
+
+    assert [argv] = docker_build_calls()
+    assert "--no-cache" in argv
+    assert option_values(argv, "--no-cache-filter") == []
+  end
+
+  test "exports and lists output files" do
+    assert {:ok, stdout, _stderr} = pix(["run", "--output", "app"])
+
+    assert [argv] = docker_build_calls()
+    assert option_values(argv, "--output") == ["type=local,dest=.pipeline/output"]
+    assert stdout =~ "Exported pipeline outputs to .pipeline/output:\n- .pipeline/output/exported.txt\n"
+  end
+
+  test "tags and loads the selected target" do
+    assert {:ok, _stdout, _stderr} = pix(["run" | @tag_opts] ++ ["app"])
+
+    assert [_run_argv, tag_argv] = docker_build_calls()
+    # buildx builds the target of the last --target option
+    assert List.last(option_values(tag_argv, "--target")) == "app.build"
+    assert "--load" in tag_argv
+    assert option_values(tag_argv, "--tag") == ["example/app:latest"]
+  end
+
+  test "requires a target for --tag and both a target and tag for --save" do
+    assert {%Pix.Error{message: "--tag option requires a --target\n"}, _, _} =
+             pix(["run", "--tag", "example/app:latest", "app"])
+
+    assert {%Pix.Error{message: "--save option requires both --target and --tag\n"}, _, _} =
+             pix(["run", "--save", "image.tar", "app"])
+  end
+
+  test "saves the selected target image" do
+    save_path = Path.join(System.fetch_env!("TMPDIR"), "image.tar")
+
+    assert {:ok, _stdout, _stderr} = pix(["run" | @tag_opts] ++ ["--save", save_path, "app"])
+
+    assert [_run_argv, save_argv, _tag_argv] = docker_build_calls()
+    assert List.last(option_values(save_argv, "--target")) == "app.build"
+    assert option_values(save_argv, "--output") == ["type=docker,dest=#{save_path}"]
+  end
+
+  test "compresses saved images when the path ends in .gz" do
+    save_path = Path.join(System.fetch_env!("TMPDIR"), "image.tar.gz")
+
+    assert {:ok, _stdout, _stderr} = pix(["run" | @tag_opts] ++ ["--save", save_path, "app"])
+
+    assert File.read!(save_path) |> :zlib.gunzip() == "fake-docker-image"
+    refute File.exists?(Path.rootname(save_path))
+  end
+
+  test "stops with the docker exit status and no message" do
+    set_docker_exit_status(42)
+
+    assert {%Pix.Error{exit_status: 42, message: nil}, _stdout, _stderr} = pix(["run", "app"])
+  end
+
+  test "requires exactly one pipeline argument" do
+    assert {%Pix.Error{message: "'run' command accept exactly one pipeline but got []\n"}, _, _} = pix(["run"])
+
+    assert {%Pix.Error{message: message}, _, _} = pix(["run", "app", "tools"])
+    assert message == ~s('run' command accept exactly one pipeline but got ["app", "tools"]\n)
+  end
+
+  test "sets up and uses the BuildKit builder selected by the environment" do
+    System.put_env("PIX_DOCKER_BUILDKIT_VERSION", "v1.2.3")
+
+    assert {:ok, _stdout, _stderr} = pix(["run", "app"])
+
+    assert ~w(buildx create --bootstrap --name pix-buildkit-v1.2.3- --driver docker-container
+              --driver-opt image=moby/buildkit:v1.2.3) in docker_calls()
+
+    assert [argv] = docker_build_calls()
+    assert option_values(argv, "--builder") == ["pix-buildkit-v1.2.3-"]
   end
 end

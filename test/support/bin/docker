@@ -15,12 +15,27 @@ case "$1 $2" in
 "info "*)
     echo '{"Name":"fake-docker","OSType":"linux","Architecture":"x86_64","ServerVersion":"99.0.0","ExperimentalBuild":false,"ClientInfo":{"Version":"99.0.0","Plugins":[{"Name":"buildx","Version":"v0.99.0"}]}}'
     ;;
-"buildx inspect" | "buildx create") ;;
+"buildx inspect")
+    if [[ -e "$FAKE_DOCKER_LOG.builder" ]]; then
+        exit 0
+    else
+        exit 1
+    fi
+    ;;
+"buildx create")
+    : >"$FAKE_DOCKER_LOG.builder"
+    ;;
 "buildx build" | "run "*)
     prev=""
     for arg in "$@"; do
         if [[ "$prev" == "--output" && "$arg" == type=local,dest=* ]]; then
-            mkdir -p "${arg#type=local,dest=}"
+            output_dir="${arg#type=local,dest=}"
+            mkdir -p "$output_dir"
+            printf 'fake-export\n' >"$output_dir/exported.txt"
+        elif [[ "$prev" == "--output" && "$arg" == type=docker,dest=* ]]; then
+            output_file="${arg#type=docker,dest=}"
+            mkdir -p "$(dirname "$output_file")"
+            printf 'fake-docker-image' >"$output_file"
         fi
         prev="$arg"
     done

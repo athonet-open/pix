@@ -10,7 +10,7 @@ defmodule Fixture.Pipeline do
     |> stage("app.build", from: "app.base", description: "Build the app")
     |> copy("pipeline.exs", ".", from: pipeline_ctx())
     |> run("echo ${GREETING}")
-    |> stage("app.test", from: "app.build", description: "Test the app")
+    |> stage("app.test", from: "app.build", description: "Test the app", cache: false)
     |> run("echo test")
   end
 end
