@@ -175,7 +175,7 @@ defmodule Pix.Config do
 
       case System.cmd("git", ["clone", "--depth", "1", "--branch", ref, uri, "."], cmd_opts) do
         {_, 0} ->
-          :ok
+          Pix.Report.internal("done\n")
 
         {err_msg, _} ->
           Pix.Report.internal("error\n\n")

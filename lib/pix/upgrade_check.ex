@@ -48,11 +48,11 @@ defmodule Pix.UpgradeCheck do
         end
 
       {:ok, {{_, status, _}, _headers, _body}} ->
-        Pix.Report.internal("Upgrade check failed: HTTP #{status}")
+        Pix.Report.internal("Upgrade check failed: HTTP #{status}\n")
         nil
 
       {:error, reason} ->
-        Pix.Report.internal("Upgrade check failed: #{inspect(reason)}")
+        Pix.Report.internal("Upgrade check failed: #{inspect(reason)}\n")
         nil
     end
   end
