@@ -3,7 +3,7 @@ defmodule Fixture.RunSpec.App do
   import Pix.Pipeline.SDK
 
   @impl true
-  def pipeline_spec(_input) do
+  def pipeline_spec(input) do
     pipeline("app")
     |> global_arg("PIX_PROJECT_NAME")
     |> global_arg("PIX_COMMIT_SHA")
@@ -15,5 +15,6 @@ defmodule Fixture.RunSpec.App do
     |> run("echo ${GREETING}")
     |> stage("app.test", from: "app.build")
     |> run("echo test")
+    |> run("echo input.args #{Jason.encode!(input.args)}")
   end
 end

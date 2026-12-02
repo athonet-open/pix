@@ -33,7 +33,12 @@ defmodule Pix.Pipeline do
   @spec args(Pix.Config.pipeline(), cli_args :: [String.t()]) :: Pix.Config.args()
   def args(%{default_args: default_args, source: source}, cli_args \\ []) do
     builtins = Map.delete(pipeline_builtins_var("", source), "PIX_PIPELINE_TARGET")
+    resolve_args(default_args, builtins, cli_args)
+  end
 
+  # The --arg values take precedence over the built-in variables, the built-in variables over the default args.
+  @spec resolve_args(Pix.Config.args(), Pix.Config.args(), cli_args :: [String.t()]) :: Pix.Config.args()
+  defp resolve_args(default_args, builtins, cli_args) do
     default_args
     |> Map.merge(builtins)
     |> Map.merge(parse_cli_args(cli_args))
@@ -106,8 +111,7 @@ defmodule Pix.Pipeline do
 
     build_args =
       default_args
-      |> Map.merge(pipeline_builtins_var(pipeline_target, source))
-      |> Map.merge(parse_cli_args(cli_args))
+      |> resolve_args(pipeline_builtins_var(pipeline_target, source), cli_args)
       |> Map.filter(fn {name, _value} -> MapSet.member?(declared, name) or predefined_build_arg?(name) end)
 
     run_spec = %{

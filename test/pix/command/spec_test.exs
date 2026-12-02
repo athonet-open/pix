@@ -42,6 +42,22 @@ defmodule Pix.Command.SpecTest do
              }
     end
 
+    test "the pipeline definition receives the default args, the built-in variables and the --arg values" do
+      assert {:ok, stdout, _stderr} = pix(["spec", "app", "--arg", "TOOL=cli", "--arg", "PIX_COMMIT_SHA=cli"])
+
+      [_, json] = Regex.run(~r/^RUN echo input\.args (.*)$/m, stdout)
+
+      # The default arg PIX_PIPELINE_TARGET stays: the definition receives no PIX_PIPELINE_TARGET built-in variable
+      assert %{
+               "GREETING" => "hello",
+               "TOOL" => "cli",
+               "UNDECLARED" => "default",
+               "PIX_PROJECT_NAME" => "project",
+               "PIX_COMMIT_SHA" => "cli",
+               "PIX_PIPELINE_TARGET" => "default"
+             } = Jason.decode!(json)
+    end
+
     test "PIX_COMMIT_SHA and PIX_PROJECT_NAME come from the git repository of the project" do
       "file://" <> repo_dir = create_git_repo(%{"README.md" => "repo\n"})
       File.cp_r!(".", Path.join(repo_dir, "ci"))
