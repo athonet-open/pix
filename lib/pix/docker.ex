@@ -148,7 +148,6 @@ defmodule Pix.Docker do
   defp parse_ssh_key_paths(spec) do
     case String.split(spec, "=", parts: 2) do
       [_id, paths] when paths != "" -> String.split(paths, ",")
-      # coveralls-ignore-next-line
       [path] when path != "" -> [path]
       _ -> []
     end

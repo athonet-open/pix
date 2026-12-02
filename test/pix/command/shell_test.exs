@@ -61,10 +61,11 @@ defmodule Pix.Command.ShellTest do
   end
 
   test "passes --arg to the shell build and --ssh keys to docker run" do
-    ssh_key = Path.join(System.fetch_env!("TMPDIR"), "id_ed25519")
-    File.write!(ssh_key, "fake-key")
+    [ssh_key, bare_ssh_key] = for name <- ~w(id_ed25519 id_rsa), do: Path.join(System.fetch_env!("TMPDIR"), name)
+    for key <- [ssh_key, bare_ssh_key], do: File.write!(key, "fake-key")
 
-    assert {:ok, _stdout, _stderr} = pix(["shell", "--arg", "GREETING=from-cli", "--ssh", "default=#{ssh_key}", "app"])
+    assert {:ok, _stdout, _stderr} =
+             pix(["shell", "--arg", "GREETING=from-cli", "--ssh", "default=#{ssh_key}", "--ssh", bare_ssh_key, "app"])
 
     # docker uses the last value of a repeated --build-arg
     assert [build_argv] = docker_build_calls()
@@ -77,6 +78,7 @@ defmodule Pix.Command.ShellTest do
 
     assert [run_argv] = docker_run_calls()
     assert "#{ssh_key}:/pix/ssh/id_ed25519:ro" in option_values(run_argv, "--volume")
+    assert "#{bare_ssh_key}:/pix/ssh/id_rsa:ro" in option_values(run_argv, "--volume")
     assert Enum.any?(option_values(run_argv, "--env"), &String.starts_with?(&1, "GIT_SSH_COMMAND=ssh "))
   end
 

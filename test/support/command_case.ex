@@ -9,7 +9,7 @@ defmodule Pix.CommandCase do
     * `HOME` and `TMPDIR` are temporary directories;
     * `CI=true`, no `PIX_*` variables, and `PIX_FORCE_PLATFORM_ARCH=amd64`;
     * git does not read its global and system configuration;
-    * the fake `docker` (`test/support/bin/docker`) is first on `PATH`.
+    * the fake `docker` (`test/support/bin/docker`) is first on `PATH`, with its default mode and exit status.
 
   The case template restores cwd, the environment and the pix `:persistent_term` state after the test.
   Command tests are not async, because cwd and the environment are global to the VM.

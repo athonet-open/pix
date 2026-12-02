@@ -70,9 +70,12 @@ defmodule Pix.Command.RunTest do
     System.put_env("GREETING", "from env")
 
     assert {:ok, _stdout, _stderr} = pix(["run", "--arg", "GREETING", "app"])
+    assert {:ok, _stdout, _stderr} = pix(["run", "--arg", "GREETING", "--arg", "GREETING=from-cli", "app"])
 
-    assert [argv] = docker_build_calls()
-    assert option_values(argv, "--build-arg") == ["GREETING"]
+    assert [from_env_argv, from_cli_argv] = docker_build_calls()
+    assert option_values(from_env_argv, "--build-arg") == ["GREETING"]
+    # A later --arg NAME=VALUE replaces --arg NAME
+    assert option_values(from_cli_argv, "--build-arg") == ["GREETING=from-cli"]
   end
 
   test "passes --no-cache and omits cache filters" do

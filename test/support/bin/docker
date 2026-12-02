@@ -3,7 +3,7 @@
 #
 # It appends the argv of each call to $FAKE_DOCKER_LOG: each argument ends with
 # the unit separator (0x1f), each call ends with the record separator (0x1e).
-# `buildx build` and `run` exit with $FAKE_DOCKER_EXIT_STATUS (default 0).
+# `buildx build`, `buildx debug` and `run` exit with $FAKE_DOCKER_EXIT_STATUS (default 0).
 # `run` exits with $FAKE_DOCKER_RUN_EXIT_STATUS when it is set.
 # `buildx debug` requires BUILDX_EXPERIMENTAL=1.
 # $FAKE_DOCKER_MODE selects a docker installation:
