@@ -18,6 +18,9 @@ defmodule Pix.Command.RunTest do
     dockerfile = dockerfile(argv)
     assert dockerfile =~ "FROM docker.io/library/alpine:3 AS app.base\n"
     assert dockerfile =~ ~s(FROM scratch AS app.pipeline\nCOPY --from="app.test" /report.xml /report.xml)
+
+    [dockerfile_path] = option_values(argv, "--file")
+    assert File.read!(dockerfile_path <> ".dockerignore") == ".git\n_build"
   end
 
   test "builds the selected target instead of the default targets" do

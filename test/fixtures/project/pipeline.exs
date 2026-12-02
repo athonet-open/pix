@@ -4,7 +4,7 @@ defmodule Fixture.Pipeline do
 
   @impl true
   def pipeline do
-    pipeline("app", description: "Fixture pipeline")
+    pipeline("app", description: "Fixture pipeline", dockerignore: [".git", "_build"])
     |> stage("app.base", from: "docker.io/library/alpine:3", private: true)
     |> arg("GREETING")
     |> stage("app.build", from: "app.base", description: "Build the app")

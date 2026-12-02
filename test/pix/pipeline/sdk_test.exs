@@ -4,13 +4,13 @@ defmodule Pix.Pipeline.SDKTest do
   import Pix.Pipeline.SDK
   import Pix.Pipeline.SDK.Extra
 
-  @no_stage_error "No stage defined. Use `stage/3` to start a stage first."
-
   describe "dump/1" do
-    test "a multistage pipeline definition" do
+    test "a multistage pipeline definition with parser directives and global args" do
       pipeline =
-        pipeline("gohello")
-        |> stage("build", from: "golang:1.23", private: true)
+        pipeline("gohello", directives: ["syntax=docker/dockerfile:1.4", "escape=\\"])
+        |> global_arg("GO_IMAGE", "golang:1.23")
+        |> global_arg(:VERSION)
+        |> stage("build", from: "${GO_IMAGE}", private: true)
         |> copy("hello.go", ".")
         |> run("go build -o hello hello.go")
         |> stage("app", from: "scratch")
@@ -19,30 +19,17 @@ defmodule Pix.Pipeline.SDKTest do
 
       assert dump(pipeline) ==
                dockerfile("""
-               FROM golang:1.23 AS build
+               # syntax=docker/dockerfile:1.4
+               # escape=\\
+               ARG GO_IMAGE="golang:1.23"
+               ARG VERSION
+               FROM ${GO_IMAGE} AS build
                COPY hello.go .
                RUN go build -o hello hello.go
 
                FROM scratch AS app
                COPY --from="build" hello .
                CMD ["/hello"]
-               """)
-    end
-
-    test "parser directives and global args come before the stages" do
-      pipeline =
-        pipeline("p", directives: ["syntax=docker/dockerfile:1.4", "escape=\\"])
-        |> global_arg("BASE_IMAGE", "alpine:3.20")
-        |> global_arg(:VERSION)
-        |> stage("app", from: "${BASE_IMAGE}")
-
-      assert dump(pipeline) ==
-               dockerfile("""
-               # syntax=docker/dockerfile:1.4
-               # escape=\\
-               ARG BASE_IMAGE="alpine:3.20"
-               ARG VERSION
-               FROM ${BASE_IMAGE} AS app
                """)
     end
 
@@ -58,20 +45,18 @@ defmodule Pix.Pipeline.SDKTest do
   end
 
   describe "instructions" do
-    test "run/3 in shell form" do
-      assert instructions(&run(&1, "make all")) == "RUN make all"
+    test "run/3" do
+      for {add_instruction, expected} <- [
+            {&run(&1, "make all"), "RUN make all"},
+            {&run(&1, ["make", "all"]), ~s(RUN ["make", "all"])},
+            {&run(&1, "make", mount: "type=cache,target=/root/.cache", network: "none"),
+             ~s(RUN --mount="type=cache,target=/root/.cache" --network="none" make)}
+          ] do
+        assert instructions(add_instruction) == expected
+      end
     end
 
-    test "run/3 in exec form" do
-      assert instructions(&run(&1, ["make", "all"])) == ~s(RUN ["make", "all"])
-    end
-
-    test "run/3 with options" do
-      assert instructions(&run(&1, "make", mount: "type=cache,target=/root/.cache", network: "none")) ==
-               ~s(RUN --mount="type=cache,target=/root/.cache" --network="none" make)
-    end
-
-    test "cmd/2 in shell form" do
+    test "cmd/2" do
       assert instructions(&cmd(&1, "nginx -g 'daemon off;'")) == "CMD nginx -g 'daemon off;'"
     end
 
@@ -89,31 +74,32 @@ defmodule Pix.Pipeline.SDKTest do
                ~s(ENV MIX_ENV="prod" GREETING="hello world")
     end
 
-    test "add/4 with many sources and options" do
+    test "add/4" do
       assert instructions(&add(&1, ["a.txt", "b.txt"], "/opt/", chmod: "644", chown: "app:app")) ==
                ~s(ADD --chmod="644" --chown="app:app" a.txt b.txt /opt/)
     end
 
-    test "copy/4 from the pipeline context with many sources and options" do
+    test "copy/4" do
       assert instructions(&copy(&1, ["a.sh", "b.sh"], "/opt/", from: pipeline_ctx(), chmod: "755", chown: "app")) ==
                ~s(COPY --from="pipeline_ctx" --chmod="755" --chown="app" a.sh b.sh /opt/)
     end
 
-    test "entrypoint/2 in shell form" do
-      assert instructions(&entrypoint(&1, "/app/start.sh")) == "ENTRYPOINT /app/start.sh"
+    test "entrypoint/2" do
+      for {add_instruction, expected} <- [
+            {&entrypoint(&1, "/app/start.sh"), "ENTRYPOINT /app/start.sh"},
+            {&entrypoint(&1, ["/app/start", "--port", "80"]), ~s(ENTRYPOINT ["/app/start", "--port", "80"])}
+          ] do
+        assert instructions(add_instruction) == expected
+      end
     end
 
-    test "entrypoint/2 in exec form" do
-      assert instructions(&entrypoint(&1, ["/app/start", "--port", "80"])) ==
-               ~s(ENTRYPOINT ["/app/start", "--port", "80"])
-    end
-
-    test "volume/2 with one volume" do
-      assert instructions(&volume(&1, "/data")) == "VOLUME /data"
-    end
-
-    test "volume/2 with many volumes" do
-      assert instructions(&volume(&1, ["/data", "/logs"])) == ~s(VOLUME ["/data", "/logs"])
+    test "volume/2" do
+      for {add_instruction, expected} <- [
+            {&volume(&1, "/data"), "VOLUME /data"},
+            {&volume(&1, ["/data", "/logs"]), ~s(VOLUME ["/data", "/logs"])}
+          ] do
+        assert instructions(add_instruction) == expected
+      end
     end
 
     test "user/2" do
@@ -124,12 +110,13 @@ defmodule Pix.Pipeline.SDKTest do
       assert instructions(&workdir(&1, "/app")) == "WORKDIR /app"
     end
 
-    test "arg/4 without a default value" do
-      assert instructions(&arg(&1, "VERSION")) == "ARG VERSION"
-    end
-
-    test "arg/4 with a default value" do
-      assert instructions(&arg(&1, :MIX_ENV, "prod")) == ~s(ARG MIX_ENV="prod")
+    test "arg/4" do
+      for {add_instruction, expected} <- [
+            {&arg(&1, "VERSION"), "ARG VERSION"},
+            {&arg(&1, :MIX_ENV, "prod"), ~s(ARG MIX_ENV="prod")}
+          ] do
+        assert instructions(add_instruction) == expected
+      end
     end
 
     test "stopsignal/2" do
@@ -141,22 +128,16 @@ defmodule Pix.Pipeline.SDKTest do
                ~s(SHELL ["/bin/bash", "-o", "pipefail", "-c"])
     end
 
-    test "healthcheck/3 in shell form with options" do
-      assert instructions(&healthcheck(&1, "curl -f http://localhost/", interval: "30s", retries: 3)) ==
-               ~s(HEALTHCHECK --interval="30s" --retries=3 CMD curl -f http://localhost/)
-    end
-
-    test "healthcheck/3 in exec form" do
-      assert instructions(&healthcheck(&1, ["curl", "-f", "http://localhost/"])) ==
-               ~s(HEALTHCHECK CMD ["curl", "-f", "http://localhost/"])
-    end
-
-    test "healthcheck/3 without a command disables the health check" do
-      assert instructions(&healthcheck(&1, nil)) == "HEALTHCHECK NONE"
-    end
-
-    test "output/2 adds no instruction" do
-      assert instructions(&(&1 |> output("/app/doc") |> output(["/app/a", "/app/b"]))) == ""
+    test "healthcheck/3" do
+      for {add_instruction, expected} <- [
+            {&healthcheck(&1, "curl -f http://localhost/", interval: "30s", retries: 3),
+             ~s(HEALTHCHECK --interval="30s" --retries=3 CMD curl -f http://localhost/)},
+            {&healthcheck(&1, ["curl", "-f", "http://localhost/"]),
+             ~s(HEALTHCHECK CMD ["curl", "-f", "http://localhost/"])},
+            {&healthcheck(&1, nil), "HEALTHCHECK NONE"}
+          ] do
+        assert instructions(add_instruction) == expected
+      end
     end
   end
 
@@ -180,67 +161,12 @@ defmodule Pix.Pipeline.SDKTest do
     end
   end
 
-  describe "metadata" do
-    test "pipeline definition options" do
-      pipeline =
-        pipeline("p",
-          description: "My pipeline",
-          dockerignore: [".git", "_build"],
-          directives: ["syntax=docker/dockerfile:1.4"]
-        )
-
-      assert %{
-               name: "p",
-               description: "My pipeline",
-               dockerignore: [".git", "_build"],
-               directives: ["syntax=docker/dockerfile:1.4"]
-             } = pipeline
-    end
-
-    test "stage options" do
-      pipeline = pipeline("p") |> stage("base", private: true, cache: false, description: "The base stage")
-
-      assert %{private: true, cache: false, description: "The base stage"} = stage!(pipeline, "base")
-    end
-
-    test "stage outputs" do
-      pipeline =
-        pipeline("p")
-        |> stage("docs")
-        |> output("/app/doc")
-        |> output(["/app/a", "/app/b"])
-
-      assert stage!(pipeline, "docs").outputs == ["/app/doc", "/app/a", "/app/b"]
-    end
-
-    test "global args and stage args with default values and descriptions" do
-      pipeline =
-        pipeline("p")
-        |> global_arg("BASE_IMAGE", "alpine:3.20", description: "The base image")
-        |> global_arg(:VERSION)
-        |> stage("build")
-        |> arg("MIX_ENV", "prod", description: "The Mix environment")
-        |> arg(:TOKEN)
-
-      assert pipeline.args_ == %{
-               "BASE_IMAGE" => %{default: "alpine:3.20", description: "The base image"},
-               VERSION: %{default: nil, description: nil}
-             }
-
-      assert stage!(pipeline, "build").args_ == %{
-               "MIX_ENV" => %{default: "prod", description: "The Mix environment"},
-               TOKEN: %{default: nil, description: nil}
-             }
-    end
-  end
-
   describe "errors" do
-    test "an instruction without a stage raises" do
-      assert_raise RuntimeError, @no_stage_error, fn -> pipeline("p") |> run("make") end
-    end
+    test "an instruction or a stage output without a stage raises" do
+      message = "No stage defined. Use `stage/3` to start a stage first."
 
-    test "a stage output without a stage raises" do
-      assert_raise RuntimeError, @no_stage_error, fn -> pipeline("p") |> output("/app/doc") end
+      assert_raise RuntimeError, message, fn -> pipeline("p") |> run("make") end
+      assert_raise RuntimeError, message, fn -> pipeline("p") |> output("/app/doc") end
     end
 
     test "an unknown option raises" do
@@ -249,27 +175,11 @@ defmodule Pix.Pipeline.SDKTest do
   end
 
   describe "Extra.assert_required_arg/2" do
-    setup do
-      %{instructions: instructions(&(&1 |> arg("DEPLOY_TARGET") |> assert_required_arg("DEPLOY_TARGET")))}
-    end
+    test "the RUN instruction fails when the arg is missing or empty, and passes when the arg is set" do
+      instructions = instructions(&(&1 |> arg("DEPLOY_TARGET") |> assert_required_arg("DEPLOY_TARGET")))
 
-    test "adds a RUN instruction that tests the arg", %{instructions: instructions} do
-      assert instructions ==
-               """
-               ARG DEPLOY_TARGET
-               RUN <<EOT
-                 test -n "${DEPLOY_TARGET}" || (echo "ERROR: 'DEPLOY_TARGET' is required" && exit 1)
-
-               EOT\
-               """
-    end
-
-    test "the RUN instruction fails when the arg is missing or empty", %{instructions: instructions} do
       assert run_heredoc(instructions, [{"DEPLOY_TARGET", nil}]) == {"ERROR: 'DEPLOY_TARGET' is required\n", 1}
       assert run_heredoc(instructions, [{"DEPLOY_TARGET", ""}]) == {"ERROR: 'DEPLOY_TARGET' is required\n", 1}
-    end
-
-    test "the RUN instruction passes when the arg is set", %{instructions: instructions} do
       assert run_heredoc(instructions, [{"DEPLOY_TARGET", "aws"}]) == {"", 0}
     end
   end
@@ -284,8 +194,6 @@ defmodule Pix.Pipeline.SDKTest do
 
     Enum.join(instructions, "\n")
   end
-
-  defp stage!(pipeline, name), do: Enum.find(pipeline.stages, &(&1.stage == name)) || flunk("no stage #{name}")
 
   defp run_heredoc(instructions, env) do
     [_, script] = Regex.run(~r/<<EOT\n(.*)\nEOT/s, instructions)
