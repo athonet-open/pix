@@ -296,6 +296,12 @@ defmodule Pix.Pipeline.SDKTest do
       end
     end
 
+    test "a stage output without a stage raises" do
+      assert_raise RuntimeError, "No stage defined. Use `stage/3` to start a stage first.", fn ->
+        pipeline("p") |> output("/app/doc")
+      end
+    end
+
     test "an unknown option raises" do
       assert_raise ArgumentError, fn -> pipeline("p", unknown: true) end
       assert_raise ArgumentError, fn -> pipeline("p") |> stage("app", unknown: true) end
