@@ -117,6 +117,55 @@ defmodule Pix.CommandCase do
     File.write!(path, settings)
   end
 
+  @doc """
+  Creates a git repository in `TMPDIR` with a commit of `files` (a map of relative path to content) on the branch `main`.
+
+  Returns the `file://` URI of the repository.
+  """
+  @spec create_git_repo(%{Path.t() => iodata()}) :: String.t()
+  def create_git_repo(files) do
+    repo_dir = Path.join(System.fetch_env!("TMPDIR"), "git_repo_#{System.unique_integer([:positive])}")
+    File.mkdir_p!(repo_dir)
+    git!(repo_dir, ["init", "--initial-branch", "main"])
+    commit!(repo_dir, files)
+    "file://#{repo_dir}"
+  end
+
+  @doc """
+  Writes `files` (a map of relative path to content) to the git repository `repo` (a `file://` URI),
+  and commits them on the current branch.
+
+  Returns the commit SHA.
+  """
+  @spec git_commit(String.t(), %{Path.t() => iodata()}) :: String.t()
+  def git_commit("file://" <> repo_dir, files), do: commit!(repo_dir, files)
+
+  @spec commit!(Path.t(), %{Path.t() => iodata()}) :: String.t()
+  defp commit!(repo_dir, files) do
+    for {path, content} <- files do
+      path = Path.join(repo_dir, path)
+      File.mkdir_p!(Path.dirname(path))
+      File.write!(path, content)
+    end
+
+    git!(repo_dir, ["add", "--all"])
+    git!(repo_dir, ["-c", "user.name=pix", "-c", "user.email=pix@example.com", "commit", "--message", "commit"])
+    repo_dir |> git!(["rev-parse", "HEAD"]) |> String.trim()
+  end
+
+  @doc "Creates the tag `tag` at the current commit of the git repository `repo` (a `file://` URI)."
+  @spec git_tag(String.t(), String.t()) :: :ok
+  def git_tag("file://" <> repo_dir, tag) do
+    git!(repo_dir, ["tag", tag])
+    :ok
+  end
+
+  @spec git!(Path.t(), [String.t()]) :: String.t()
+  defp git!(repo_dir, args) do
+    {output, 0} = System.cmd("git", args, cd: repo_dir, stderr_to_stdout: true)
+    output
+  end
+
   @doc "Returns the argv of each fake `docker` call, in call order."
   @spec docker_calls() :: [OptionParser.argv()]
   def docker_calls do
