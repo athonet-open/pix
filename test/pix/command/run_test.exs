@@ -17,7 +17,7 @@ defmodule Pix.Command.RunTest do
 
     dockerfile = dockerfile(argv)
     assert dockerfile =~ "FROM docker.io/library/alpine:3 AS app.base\n"
-    assert dockerfile =~ ~s(FROM scratch AS app.pipeline\nCOPY --from="app.test" /pix.nothing* /)
+    assert dockerfile =~ ~s(FROM scratch AS app.pipeline\nCOPY --from="app.test" /report.xml /report.xml)
   end
 
   test "builds the selected target instead of the default targets" do
@@ -64,6 +64,15 @@ defmodule Pix.Command.RunTest do
     assert option_values(argv, "--progress") == ["plain"]
     assert option_values(argv, "--secret") == ["id=token,env=TOKEN"]
     assert option_values(argv, "--ssh") == ["default"]
+  end
+
+  test "--arg NAME passes the build arg without a value, for docker to take it from the environment" do
+    System.put_env("GREETING", "from env")
+
+    assert {:ok, _stdout, _stderr} = pix(["run", "--arg", "GREETING", "app"])
+
+    assert [argv] = docker_build_calls()
+    assert option_values(argv, "--build-arg") == ["GREETING"]
   end
 
   test "passes --no-cache and omits cache filters" do
@@ -139,5 +148,37 @@ defmodule Pix.Command.RunTest do
 
     assert [argv] = docker_build_calls()
     assert option_values(argv, "--builder") == ["pix-buildkit-v1.2.3-"]
+  end
+
+  test "reuses an existing BuildKit builder" do
+    System.put_env("PIX_DOCKER_BUILDKIT_VERSION", "v1.2.3")
+    set_docker_mode(:existing_builder)
+
+    assert {:ok, _stdout, _stderr} = pix(["run", "app"])
+
+    refute Enum.any?(docker_calls(), &match?(["buildx", "create" | _], &1))
+    assert [argv] = docker_build_calls()
+    assert option_values(argv, "--builder") == ["pix-buildkit-v1.2.3-"]
+  end
+
+  test "fails when docker cannot run or has no buildx plugin" do
+    set_docker_mode(:no_docker)
+
+    assert {%Pix.Error{message: "Cannot run docker\n\nCannot connect to the Docker daemon\n\n"}, _stdout, _stderr} =
+             pix(["run", "app"])
+
+    set_docker_mode(:no_buildx)
+    assert {%Pix.Error{message: "buildx plugin not installed\n"}, _stdout, _stderr} = pix(["run", "app"])
+    assert docker_build_calls() == []
+  end
+
+  test "PIX_DOCKER_BUILDX_DEBUG=true builds with docker buildx debug build" do
+    System.put_env("PIX_DOCKER_BUILDX_DEBUG", "true")
+
+    assert {:ok, _stdout, _stderr} = pix(["run", "app"])
+
+    assert [argv] = for(["buildx", "debug", "build" | argv] <- docker_calls(), do: argv)
+    assert option_values(argv, "--target") == ["app.pipeline"]
+    assert docker_build_calls() == []
   end
 end

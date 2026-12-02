@@ -67,6 +67,24 @@ defmodule Pix.ConfigTest do
     assert message =~ "missing terminator: end"
   end
 
+  test "fails when .pix.exs or pipeline.exs defines more than one module" do
+    for {path, reported_path} <- [{".pix.exs", ".pix.exs"}, {"pipeline.exs", "./pipeline.exs"}] do
+      content = File.read!(path)
+      File.write!(path, content <> "defmodule Test.Extra, do: nil\n")
+
+      assert {%Pix.Error{exit_status: 1, message: message}, _stdout, _stderr} = pix(["ls"])
+      assert message == "Expected #{reported_path} to define exactly one module per file\n"
+
+      File.write!(path, content)
+    end
+  end
+
+  test "a Pix.Error raised while .pix.exs compiles goes up unchanged" do
+    File.write!(".pix.exs", ~s(raise Pix.Error, "invalid project\\n"))
+
+    assert {%Pix.Error{exit_status: 1, message: "invalid project\n"}, _stdout, _stderr} = pix(["ls"])
+  end
+
   test "fails when the pipeline source has no pipeline.exs" do
     write_pix_exs(~s(%{pipelines: %{"app" => %{from: %{path: "missing", sub_dir: "ci"}}}}))
 

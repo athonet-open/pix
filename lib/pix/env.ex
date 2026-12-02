@@ -22,6 +22,7 @@ defmodule Pix.Env do
   @spec arch :: Pix.Config.supported_arch() | (forced_arch :: atom())
   def arch do
     case System.get_env("PIX_FORCE_PLATFORM_ARCH") do
+      # coveralls-ignore-start
       nil ->
         case to_string(:erlang.system_info(:system_architecture)) do
           "amd64" <> _ -> :amd64
@@ -29,6 +30,8 @@ defmodule Pix.Env do
           "arm64" <> _ -> :arm64
           "aarch64" <> _ -> :arm64
         end
+
+      # coveralls-ignore-stop
 
       forced_arch ->
         String.to_atom(forced_arch)

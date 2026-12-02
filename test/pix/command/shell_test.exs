@@ -80,6 +80,22 @@ defmodule Pix.Command.ShellTest do
     assert Enum.any?(option_values(run_argv, "--env"), &String.starts_with?(&1, "GIT_SSH_COMMAND=ssh "))
   end
 
+  @tag :linux
+  test "--ssh default forwards the SSH agent socket only when SSH_AUTH_SOCK is set, and ignores empty key paths" do
+    System.put_env("SSH_AUTH_SOCK", "/tmp/agent.sock")
+    assert {:ok, _stdout, _stderr} = pix(["shell", "--ssh", "default", "--ssh", "id=", "app"])
+
+    System.delete_env("SSH_AUTH_SOCK")
+    assert {:ok, stdout, _stderr} = pix(["shell", "--ssh", "default", "app"])
+    assert stdout =~ "SSH socket NOT forwarded\n"
+
+    assert [forward_argv, no_forward_argv] = docker_run_calls()
+    assert "/tmp/agent.sock:/tmp/agent.sock" in option_values(forward_argv, "--volume")
+    assert "SSH_AUTH_SOCK=/tmp/agent.sock" in option_values(forward_argv, "--env")
+    refute Enum.any?(option_values(forward_argv, "--env"), &String.starts_with?(&1, "GIT_SSH_COMMAND="))
+    refute Enum.any?(option_values(no_forward_argv, "--env"), &String.starts_with?(&1, "SSH_AUTH_SOCK="))
+  end
+
   test "stops with the exit status of a failed shell build" do
     set_docker_exit_status(42)
 

@@ -6,6 +6,7 @@ defmodule Fixture.RunSpec.App do
   def pipeline_spec(_input) do
     pipeline("app")
     |> global_arg("PIX_PROJECT_NAME")
+    |> global_arg("PIX_COMMIT_SHA")
     |> stage("app.build", from: "docker.io/library/alpine:3")
     |> arg("GREETING")
     |> arg("TOOL")

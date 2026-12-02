@@ -11,7 +11,9 @@ defmodule Fixture.Pipeline do
     |> copy("pipeline.exs", ".", from: pipeline_ctx())
     |> run("echo ${GREETING}")
     |> stage("app.test", from: "app.build", description: "Test the app", cache: false)
+    |> arg("REPORT_FORMAT", "junit", description: "Format of the test report")
     |> run("echo test")
+    |> output("/report.xml")
   end
 
   @impl true

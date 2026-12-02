@@ -6,7 +6,7 @@ defmodule Pix.Command.SpecTest do
   test "prints the Dockerfile of the run spec on stdout and the report on stderr" do
     assert {:ok, stdout, stderr} = pix(["spec", "app"])
 
-    assert stdout =~ ~r/\AARG PIX_PROJECT_NAME\nFROM docker.io\/library\/alpine:3 AS app.build\n/
+    assert stdout =~ ~r/\AARG PIX_PROJECT_NAME\nARG PIX_COMMIT_SHA\nFROM docker.io\/library\/alpine:3 AS app.build\n/
     assert stdout =~ ~r/FROM scratch AS app.pipeline\nCOPY --from="app.test" \/pix.nothing\* \/\n\z/
     assert stderr =~ "pix v"
   end
@@ -32,12 +32,24 @@ defmodule Pix.Command.SpecTest do
 
   describe "build args" do
     test "--arg values take precedence over built-in variables, built-in variables over default args" do
-      assert build_args(["--arg", "TOOL=cli", "--arg", "PIX_PROJECT_NAME=cli"]) == %{
+      # Outside a git repository, PIX_PROJECT_NAME is the name of cwd and PIX_COMMIT_SHA is empty
+      assert build_args(["--arg", "TOOL=cli", "--arg", "PIX_PIPELINE_TARGET=cli"]) == %{
                "GREETING" => "hello",
                "TOOL" => "cli",
-               "PIX_PIPELINE_TARGET" => "app.pipeline",
-               "PIX_PROJECT_NAME" => "cli"
+               "PIX_PIPELINE_TARGET" => "cli",
+               "PIX_PROJECT_NAME" => "project",
+               "PIX_COMMIT_SHA" => ""
              }
+    end
+
+    test "PIX_COMMIT_SHA and PIX_PROJECT_NAME come from the git repository of the project" do
+      "file://" <> repo_dir = create_git_repo(%{"README.md" => "repo\n"})
+      File.cp_r!(".", Path.join(repo_dir, "ci"))
+      File.cd!(Path.join(repo_dir, "ci"))
+
+      assert %{"PIX_COMMIT_SHA" => sha, "PIX_PROJECT_NAME" => project_name} = build_args([])
+      assert sha == git_head(repo_dir)
+      assert project_name == Path.basename(repo_dir)
     end
 
     test "--arg NAME takes the value from the environment, and is left out when the variable is not set" do

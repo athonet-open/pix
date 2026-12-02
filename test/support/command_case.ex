@@ -55,6 +55,7 @@ defmodule Pix.CommandCase do
     for {name, _} <- env, String.starts_with?(name, "PIX_"), do: System.delete_env(name)
     System.delete_env("FAKE_DOCKER_EXIT_STATUS")
     System.delete_env("FAKE_DOCKER_RUN_EXIT_STATUS")
+    System.delete_env("FAKE_DOCKER_MODE")
 
     System.put_env(%{
       "CI" => "true",
@@ -116,6 +117,16 @@ defmodule Pix.CommandCase do
   def set_docker_exit_status(status, command \\ :all)
   def set_docker_exit_status(status, :all), do: System.put_env("FAKE_DOCKER_EXIT_STATUS", to_string(status))
   def set_docker_exit_status(status, :run), do: System.put_env("FAKE_DOCKER_RUN_EXIT_STATUS", to_string(status))
+
+  @doc """
+  Sets the docker installation that the fake `docker` simulates:
+
+    * `:no_docker` - `docker info` fails;
+    * `:no_buildx` - `docker info` reports no buildx plugin;
+    * `:existing_builder` - `docker buildx inspect` finds the builder.
+  """
+  @spec set_docker_mode(:no_docker | :no_buildx | :existing_builder) :: :ok
+  def set_docker_mode(mode), do: System.put_env("FAKE_DOCKER_MODE", to_string(mode))
 
   @doc "Writes `settings` (the Elixir source of a settings map) to the user settings file in `HOME`."
   @spec write_user_settings(String.t()) :: :ok

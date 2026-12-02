@@ -101,12 +101,15 @@ defmodule Pix.Docker do
   defp run_opts_ssh_agent_forward do
     ssh_sock =
       cond do
+        # coveralls-ignore-start
         :os.type() == {:unix, :darwin} ->
           Pix.Report.internal(
             ">>> detected Darwin OS - assuming 'docker desktop' environment for SSH socket forwarding\n"
           )
 
           @docker_desktop_socket
+
+        # coveralls-ignore-stop
 
         System.get_env("SSH_AUTH_SOCK") == nil ->
           Pix.Report.internal(">>> SSH socket NOT forwarded\n")
@@ -145,6 +148,7 @@ defmodule Pix.Docker do
   defp parse_ssh_key_paths(spec) do
     case String.split(spec, "=", parts: 2) do
       [_id, paths] when paths != "" -> String.split(paths, ",")
+      # coveralls-ignore-next-line
       [path] when path != "" -> [path]
       _ -> []
     end

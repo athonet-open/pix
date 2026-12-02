@@ -5,6 +5,11 @@
 # the unit separator (0x1f), each call ends with the record separator (0x1e).
 # `buildx build` and `run` exit with $FAKE_DOCKER_EXIT_STATUS (default 0).
 # `run` exits with $FAKE_DOCKER_RUN_EXIT_STATUS when it is set.
+# `buildx debug` requires BUILDX_EXPERIMENTAL=1.
+# $FAKE_DOCKER_MODE selects a docker installation:
+#   no_docker         `info` fails;
+#   no_buildx         `info` reports no buildx plugin;
+#   existing_builder  `buildx inspect` finds the builder.
 
 printf '%s\x1f' "$@" >>"$FAKE_DOCKER_LOG"
 printf '\x1e' >>"$FAKE_DOCKER_LOG"
@@ -14,10 +19,22 @@ case "$1 $2" in
     echo '{"Client":{"Version":"99.0.0"},"Server":{"Version":"99.0.0"}}'
     ;;
 "info "*)
-    echo '{"Name":"fake-docker","OSType":"linux","Architecture":"x86_64","ServerVersion":"99.0.0","ExperimentalBuild":false,"ClientInfo":{"Version":"99.0.0","Context":"fake-context","Plugins":[{"Name":"buildx","Version":"v0.99.0"}]}}'
+    case "$FAKE_DOCKER_MODE" in
+    no_docker)
+        echo 'Cannot connect to the Docker daemon'
+        exit 1
+        ;;
+    no_buildx)
+        plugins='[]'
+        ;;
+    *)
+        plugins='[{"Name":"buildx","Version":"v0.99.0"}]'
+        ;;
+    esac
+    echo '{"Name":"fake-docker","OSType":"linux","Architecture":"x86_64","ServerVersion":"99.0.0","ExperimentalBuild":false,"ClientInfo":{"Version":"99.0.0","Context":"fake-context","Plugins":'"$plugins"'}}'
     ;;
 "buildx inspect")
-    if [[ -e "$FAKE_DOCKER_LOG.builder" ]]; then
+    if [[ "$FAKE_DOCKER_MODE" == existing_builder || -e "$FAKE_DOCKER_LOG.builder" ]]; then
         exit 0
     else
         exit 1
@@ -25,6 +42,13 @@ case "$1 $2" in
     ;;
 "buildx create")
     : >"$FAKE_DOCKER_LOG.builder"
+    ;;
+"buildx debug")
+    if [[ "$BUILDX_EXPERIMENTAL" != 1 ]]; then
+        echo "fake docker: buildx debug requires BUILDX_EXPERIMENTAL=1" >&2
+        exit 1
+    fi
+    exit "${FAKE_DOCKER_EXIT_STATUS:-0}"
     ;;
 "buildx build" | "run "*)
     prev=""

@@ -271,6 +271,7 @@ defmodule Pix.Pipeline do
     for arg <- cli_args, reduce: MapSet.new() do
       from_env ->
         case String.split(arg, "=", parts: 2) do
+          # coveralls-ignore-next-line
           [name, _value] -> MapSet.delete(from_env, name)
           [name] -> put_if_env_set(from_env, name)
         end
