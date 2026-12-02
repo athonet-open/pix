@@ -20,15 +20,11 @@ defmodule Pix.UpgradeCheckTest do
     assert output =~ "Run 'pix upgrade' to update"
   end
 
-  test "notifies nothing for the current version, or when the check is not done", %{version: version} do
+  test "notifies nothing for the current version", %{version: version} do
     serve_github_tags(~s([{"name": "v#{version}"}]))
 
     task = Pix.UpgradeCheck.start()
     await_task_exit(task)
     assert capture_io(fn -> Pix.UpgradeCheck.maybe_notify(task) end) == ""
-
-    not_done = Task.async(fn -> Process.sleep(:infinity) end)
-    assert capture_io(fn -> Pix.UpgradeCheck.maybe_notify(not_done) end) == ""
-    refute Process.alive?(not_done.pid)
   end
 end

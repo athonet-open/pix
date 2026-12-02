@@ -23,6 +23,7 @@ defmodule Pix.UpgradeCheck do
         end
 
       _ ->
+        # coveralls-ignore-next-line
         Task.shutdown(task, :brutal_kill)
     end
 

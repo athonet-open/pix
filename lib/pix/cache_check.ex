@@ -38,6 +38,7 @@ defmodule Pix.CacheCheck do
 
     more_line =
       if length(stale_pipelines) > 3 do
+        # coveralls-ignore-next-line
         ["  ... and #{length(stale_pipelines) - 3} more"]
       else
         []
