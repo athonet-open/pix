@@ -132,7 +132,10 @@ defmodule Pix.Config do
       ordered: false,
       timeout: :infinity
     )
-    |> Stream.run()
+    |> Enum.each(fn
+      {:ok, :ok} -> :ok
+      {:ok, {:error, err_msg}} -> raise Pix.Error, err_msg
+    end)
 
     # Resolve the pipeline context and the pipeline definition module of each pipeline
     pipelines =
@@ -161,12 +164,15 @@ defmodule Pix.Config do
     %{uri: uri, ref: ref}
   end
 
-  @spec fetch_git_source(uri :: String.t(), ref :: String.t()) :: :ok
+  # Runs in a task, so it returns the error for the caller to raise
+  @spec fetch_git_source(uri :: String.t(), ref :: String.t()) :: :ok | {:error, String.t()}
   defp fetch_git_source(uri, ref) do
     checkout_dir = pipeline_checkout_dir(uri, ref)
     cmd_opts = [stderr_to_stdout: true, cd: checkout_dir]
 
-    if not File.dir?(checkout_dir) do
+    if File.dir?(checkout_dir) do
+      :ok
+    else
       Pix.Report.internal("Fetching git pipeline source #{uri} (#{ref}) ... ")
 
       File.mkdir_p!(checkout_dir)
@@ -178,11 +184,9 @@ defmodule Pix.Config do
         {err_msg, _} ->
           Pix.Report.internal("error\n\n")
           File.rm_rf!(checkout_dir)
-          raise Pix.Error, err_msg
+          {:error, err_msg}
       end
     end
-
-    :ok
   end
 
   @spec require_definition(source()) :: {context_dir :: Path.t(), definition_mod :: Pix.Pipeline.Project.t()}
