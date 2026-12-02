@@ -29,10 +29,13 @@ defmodule Pix.Docker do
         :ok
 
       buildkit_version ->
-        set_buildx_builder("pix-buildkit-#{buildkit_version}-")
+        set_buildx_builder(pix_buildx_builder(buildkit_version))
         create_buildx_builder(buildkit_version)
     end
   end
+
+  @spec pix_buildx_builder(String.t()) :: String.t()
+  def pix_buildx_builder(buildkit_version), do: "pix-buildkit-#{buildkit_version}-"
 
   @spec version :: map()
   def version do

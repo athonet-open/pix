@@ -57,7 +57,7 @@ defmodule Pix.Command.Cache do
           default_builder
 
         buildkit_version ->
-          "pix-buildkit-#{buildkit_version}"
+          Pix.Docker.pix_buildx_builder(buildkit_version)
       end
 
     Pix.Report.info("  builder: #{builder}\n")
