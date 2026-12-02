@@ -93,9 +93,9 @@ defmodule Pix.Config do
         pipeline
 
       pipelines ->
-        Pix.Report.error("Unknown pipeline #{inspect(pipeline_name)}\n")
-        Pix.Report.error("Available pipelines #{inspect(pipelines |> Map.keys() |> Enum.sort())}\n")
-        System.halt(1)
+        raise Pix.Error,
+              "Unknown pipeline #{inspect(pipeline_name)}\n" <>
+                "Available pipelines #{inspect(pipelines |> Map.keys() |> Enum.sort())}\n"
     end
   end
 
@@ -116,9 +116,7 @@ defmodule Pix.Config do
         pix_exs
 
       errors ->
-        Pix.Report.error("Invalid project manifest .pix.exs:\n")
-        Enum.each(errors, &Pix.Report.error("  - #{&1}\n"))
-        System.halt(1)
+        raise Pix.Error, "Invalid project manifest .pix.exs:\n" <> Enum.map_join(errors, &"  - #{&1}\n")
     end
   end
 
@@ -179,10 +177,8 @@ defmodule Pix.Config do
 
         {err_msg, _} ->
           Pix.Report.internal("error\n\n")
-          Pix.Report.error(err_msg)
-
           File.rm_rf!(checkout_dir)
-          System.halt(1)
+          raise Pix.Error, err_msg
       end
     end
 
@@ -201,9 +197,7 @@ defmodule Pix.Config do
     pipeline_exs_path = Path.join(pipeline_exs_dir, "pipeline.exs")
 
     if not File.exists?(pipeline_exs_path) do
-      Pix.Report.error("Pipeline definition '#{pipeline_exs_path}' not found in pipeline source #{inspect(source)}\n")
-
-      System.halt(1)
+      raise Pix.Error, "Pipeline definition '#{pipeline_exs_path}' not found in pipeline source #{inspect(source)}\n"
     end
 
     definition_mod = Pix.Helper.compile_file(pipeline_exs_path)

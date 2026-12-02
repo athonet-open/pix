@@ -13,7 +13,7 @@ defmodule Pix.Command.Completion do
 
       _ ->
         IO.puts("Unsupported shell type")
-        System.halt(1)
+        raise Pix.Error
     end
 
     :ok

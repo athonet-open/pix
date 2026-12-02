@@ -176,9 +176,9 @@ defmodule Pix.Pipeline do
   defp resolve_run_targets(definition, default_targets, cli_opts) do
     case {cli_opts[:target], default_targets} do
       {nil, []} ->
-        Pix.Report.error("The pipeline has no default targets, select a target with --target\n")
-        Pix.Report.error("Available run targets #{inspect(definition_targets(definition, :public))}\n")
-        System.halt(1)
+        raise Pix.Error,
+              "The pipeline has no default targets, select a target with --target\n" <>
+                "Available run targets #{inspect(definition_targets(definition, :public))}\n"
 
       {nil, default_targets} ->
         default_targets
@@ -194,9 +194,8 @@ defmodule Pix.Pipeline do
 
     for target <- targets do
       if target not in known_public_targets do
-        Pix.Report.error("Unknown target #{inspect(target)}\n")
-        Pix.Report.error("Available run targets #{inspect(known_public_targets)}\n")
-        System.halt(1)
+        raise Pix.Error,
+              "Unknown target #{inspect(target)}\n" <> "Available run targets #{inspect(known_public_targets)}\n"
       end
     end
 
@@ -311,7 +310,7 @@ defmodule Pix.Pipeline do
     build_opts = build_opts ++ [file: dockerfile_path]
     ssh_opts = Keyword.get_values(cli_opts, :ssh)
 
-    Pix.Docker.build(ssh_opts, build_opts, ".") |> halt_on_error()
+    Pix.Docker.build(ssh_opts, build_opts, ".") |> raise_on_error()
 
     if cli_opts[:output] do
       Pix.Report.info("\nExported pipeline outputs to #{output_dir()}:\n")
@@ -331,7 +330,7 @@ defmodule Pix.Pipeline do
 
     ssh_opts = Keyword.get_values(cli_opts, :ssh)
 
-    Pix.Docker.build(ssh_opts, build_opts, ".") |> halt_on_error()
+    Pix.Docker.build(ssh_opts, build_opts, ".") |> raise_on_error()
 
     :ok
   end
@@ -364,7 +363,7 @@ defmodule Pix.Pipeline do
 
     ssh_opts = Keyword.get_values(cli_opts, :ssh)
 
-    Pix.Docker.build(ssh_opts, build_opts, ".") |> halt_on_error()
+    Pix.Docker.build(ssh_opts, build_opts, ".") |> raise_on_error()
 
     if compress? do
       Pix.Report.info("\nCompressing #{dest_path} ...\n")
@@ -385,8 +384,7 @@ defmodule Pix.Pipeline do
   @spec validate_shell_capability!(module(), Pix.Config.pipeline_name()) :: :ok
   defp validate_shell_capability!(definition_mod, pipeline_name) do
     unless function_exported?(definition_mod, :shell, 3) do
-      Pix.Report.error("Pipeline #{pipeline_name} does not provide a shell\n")
-      System.halt(1)
+      raise Pix.Error, "Pipeline #{pipeline_name} does not provide a shell\n"
     end
 
     :ok
@@ -397,9 +395,9 @@ defmodule Pix.Pipeline do
     known_targets = definition_targets(definition, :all)
 
     if shell_from_target not in [:default | known_targets] do
-      Pix.Report.error("Pipeline #{pipeline_name} does not define a #{shell_from_target} target\n")
-      Pix.Report.error("Available shell targets #{inspect(known_targets)}\n")
-      System.halt(1)
+      raise Pix.Error,
+            "Pipeline #{pipeline_name} does not define a #{shell_from_target} target\n" <>
+              "Available shell targets #{inspect(known_targets)}\n"
     end
 
     :ok
@@ -454,7 +452,7 @@ defmodule Pix.Pipeline do
     ssh_opts = Keyword.get_values(cli_opts, :ssh)
 
     Pix.Docker.build(ssh_opts, build_opts, ".")
-    |> halt_on_error()
+    |> raise_on_error()
 
     :ok
   end
@@ -484,7 +482,7 @@ defmodule Pix.Pipeline do
 
     shell_docker_image
     |> Pix.Docker.run(ssh_opts, opts, cmd_args)
-    |> halt_on_error()
+    |> raise_on_error()
 
     :ok
   end
@@ -562,7 +560,7 @@ defmodule Pix.Pipeline do
     end
   end
 
-  @spec halt_on_error(non_neg_integer()) :: :ok
-  defp halt_on_error(0), do: :ok
-  defp halt_on_error(status), do: System.halt(status)
+  @spec raise_on_error(non_neg_integer()) :: :ok
+  defp raise_on_error(0), do: :ok
+  defp raise_on_error(status), do: raise(Pix.Error, exit_status: status)
 end

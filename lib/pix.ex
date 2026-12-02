@@ -2,22 +2,31 @@ defmodule Pix do
   @moduledoc false
 
   @spec main(OptionParser.argv()) :: :ok
-  def main(["__complete_" <> shell_type | sub_argv]) do
+  def main(argv) do
+    cli(argv)
+  rescue
+    e in Pix.Error ->
+      if e.message, do: Pix.Report.error(e.message)
+      System.halt(e.exit_status)
+  end
+
+  @spec cli(OptionParser.argv()) :: :ok
+  def cli(["__complete_" <> shell_type | sub_argv]) do
     Pix.Report.disable()
     Pix.Command.Completion.complete(shell_type, sub_argv, Pix.Config.get())
   end
 
-  def main(["completion_script" | sub_argv]) do
+  def cli(["completion_script" | sub_argv]) do
     Pix.Report.disable()
     Pix.Command.Completion.script(sub_argv)
   end
 
-  def main(["version" | _]) do
+  def cli(["version" | _]) do
     IO.puts(Application.fetch_env!(:pix, :version))
   end
 
   # credo:disable-for-next-line Credo.Check.Refactor.CyclomaticComplexity
-  def main(argv) do
+  def cli(argv) do
     # The stdout of `spec` is the run spec only
     if match?(["spec" | _], argv), do: Pix.Report.use_stderr()
 
@@ -72,8 +81,7 @@ defmodule Pix do
         Pix.Command.Help.cmd(sub_argv)
 
       cmd ->
-        Pix.Report.error("Unknown command #{inspect(cmd)}\n")
-        System.halt(1)
+        raise Pix.Error, "Unknown command #{inspect(cmd)}\n"
     end
 
     Pix.UpgradeCheck.maybe_notify(upgrade_check)
@@ -84,8 +92,7 @@ defmodule Pix do
 
   @spec config!(Pix.Config.t() | nil) :: Pix.Config.t()
   defp config!(nil) do
-    Pix.Report.error("Cannot find a .pix.exs file in the current working directory\n")
-    System.halt(1)
+    raise Pix.Error, "Cannot find a .pix.exs file in the current working directory\n"
   end
 
   defp config!(config), do: config

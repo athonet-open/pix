@@ -9,8 +9,7 @@ defmodule Pix.Command.Spec do
     {format, run_cli_opts} = Keyword.pop(cli_opts, :format, "dockerfile")
 
     if format not in @formats do
-      Pix.Report.error("Unknown format #{inspect(format)}, available formats #{inspect(@formats)}\n")
-      System.halt(1)
+      raise Pix.Error, "Unknown format #{inspect(format)}, available formats #{inspect(@formats)}\n"
     end
 
     case args do
@@ -23,8 +22,7 @@ defmodule Pix.Command.Spec do
         end
 
       _ ->
-        Pix.Report.error("'spec' command accept exactly one pipeline but got #{inspect(args)}\n")
-        System.halt(1)
+        raise Pix.Error, "'spec' command accept exactly one pipeline but got #{inspect(args)}\n"
     end
 
     :ok

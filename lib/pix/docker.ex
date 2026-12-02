@@ -213,16 +213,14 @@ defmodule Pix.Docker do
 
         case Enum.find(info["ClientInfo"]["Plugins"], &match?(%{"Name" => "buildx"}, &1)) do
           nil ->
-            Pix.Report.error("buildx plugin not installed\n")
-            System.halt(1)
+            raise Pix.Error, "buildx plugin not installed\n"
 
           %{"Version" => version} ->
             Pix.Report.internal("buildx plugin version #{version})\n\n")
         end
 
       {err, _} ->
-        Pix.Report.error("Cannot run docker\n\n#{err}\n")
-        System.halt(1)
+        raise Pix.Error, "Cannot run docker\n\n#{err}\n"
     end
   end
 
