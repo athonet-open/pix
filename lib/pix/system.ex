@@ -39,13 +39,13 @@ defmodule Pix.System do
     File.write!(path, @cmd_wrapper)
     File.chmod!(path, 0o700)
 
-    :persistent_term.put({:pix, :cmd_wrapper_path}, path)
+    :persistent_term.put({__MODULE__, :cmd_wrapper_path}, path)
 
     :ok
   end
 
   @spec cmd_wrapper_path :: Path.t()
   def cmd_wrapper_path do
-    :persistent_term.get({:pix, :cmd_wrapper_path})
+    :persistent_term.get({__MODULE__, :cmd_wrapper_path})
   end
 end

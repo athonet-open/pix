@@ -156,14 +156,8 @@ defmodule Pix.CommandCase do
     :ok
   end
 
+  # Pix modules use `{__MODULE__, key}` as their `:persistent_term` keys.
   @spec pix_key?(term()) :: boolean()
-  defp pix_key?({module, _}) when is_atom(module), do: module == :pix or pix_module?(module)
-  defp pix_key?(key) when is_atom(key), do: String.starts_with?(Atom.to_string(key), "pix_")
+  defp pix_key?({module, _}) when is_atom(module), do: String.starts_with?(Atom.to_string(module), "Elixir.Pix.")
   defp pix_key?(_), do: false
-
-  @spec pix_module?(atom()) :: boolean()
-  defp pix_module?(module) do
-    name = Atom.to_string(module)
-    name == "Elixir.Pix" or String.starts_with?(name, "Elixir.Pix.")
-  end
 end

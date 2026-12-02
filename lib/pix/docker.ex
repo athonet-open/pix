@@ -16,8 +16,8 @@ defmodule Pix.Docker do
   @type opts() :: [Keyword.key() | {Keyword.key(), Keyword.value()}]
 
   @spec buildx_builder :: String.t() | nil
-  defp buildx_builder, do: :persistent_term.get(:pix_buildx_builder, nil)
-  defp set_buildx_builder(builder_id), do: :persistent_term.put(:pix_buildx_builder, builder_id)
+  defp buildx_builder, do: :persistent_term.get({__MODULE__, :buildx_builder}, nil)
+  defp set_buildx_builder(builder_id), do: :persistent_term.put({__MODULE__, :buildx_builder}, builder_id)
 
   @spec setup_buildx :: :ok
   def setup_buildx do
