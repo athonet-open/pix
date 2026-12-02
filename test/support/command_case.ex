@@ -125,6 +125,19 @@ defmodule Pix.CommandCase do
     File.write!(path, settings)
   end
 
+  @doc "Writes `.pix.exs` with a project manifest whose `project/0` returns `project` (the Elixir source of a map)."
+  @spec write_pix_exs(String.t()) :: :ok
+  def write_pix_exs(project) do
+    File.write!(".pix.exs", """
+    defmodule Test.Project do
+      use Pix.Project
+
+      @impl true
+      def project, do: #{project}
+    end
+    """)
+  end
+
   @doc """
   Creates a git repository in `TMPDIR` with a commit of `files` (a map of relative path to content) on the branch `main`.
 
@@ -158,8 +171,12 @@ defmodule Pix.CommandCase do
 
     git!(repo_dir, ["add", "--all"])
     git!(repo_dir, ["-c", "user.name=pix", "-c", "user.email=pix@example.com", "commit", "--message", "commit"])
-    repo_dir |> git!(["rev-parse", "HEAD"]) |> String.trim()
+    git_head(repo_dir)
   end
+
+  @doc "Returns the SHA of the HEAD commit of the git working tree in `dir`."
+  @spec git_head(Path.t()) :: String.t()
+  def git_head(dir), do: dir |> git!(["rev-parse", "HEAD"]) |> String.trim()
 
   @doc "Creates the tag `tag` at the current commit of the git repository `repo` (a `file://` URI)."
   @spec git_tag(String.t(), String.t()) :: :ok

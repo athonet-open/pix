@@ -14,7 +14,7 @@ case "$1 $2" in
     echo '{"Client":{"Version":"99.0.0"},"Server":{"Version":"99.0.0"}}'
     ;;
 "info "*)
-    echo '{"Name":"fake-docker","OSType":"linux","Architecture":"x86_64","ServerVersion":"99.0.0","ExperimentalBuild":false,"ClientInfo":{"Version":"99.0.0","Plugins":[{"Name":"buildx","Version":"v0.99.0"}]}}'
+    echo '{"Name":"fake-docker","OSType":"linux","Architecture":"x86_64","ServerVersion":"99.0.0","ExperimentalBuild":false,"ClientInfo":{"Version":"99.0.0","Context":"fake-context","Plugins":[{"Name":"buildx","Version":"v0.99.0"}]}}'
     ;;
 "buildx inspect")
     if [[ -e "$FAKE_DOCKER_LOG.builder" ]]; then

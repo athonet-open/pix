@@ -108,7 +108,7 @@ defmodule Pix.ConfigTest do
     assert ["pipeline_ctx=" <> context_dir] = option_values(argv, "--build-context")
     assert String.starts_with?(context_dir, ".pipeline/checkout/")
     assert File.regular?(Path.join(context_dir, "ci/pipeline.exs"))
-    assert {^sha <> "\n", 0} = System.cmd("git", ["rev-parse", "HEAD"], cd: context_dir)
+    assert git_head(context_dir) == sha
     assert dockerfile(argv) =~ "FROM app.base AS app.build\n"
   end
 
@@ -119,18 +119,6 @@ defmodule Pix.ConfigTest do
     assert {%Pix.Error{exit_status: 1, message: message}, _stdout, _stderr} = pix(["ls"])
     assert message =~ "Remote branch missing not found"
     assert Path.wildcard(".pipeline/checkout/**/missing", match_dot: true) == []
-  end
-
-  @spec write_pix_exs(String.t()) :: :ok
-  defp write_pix_exs(project) do
-    File.write!(".pix.exs", """
-    defmodule Test.Project do
-      use Pix.Project
-
-      @impl true
-      def project, do: #{project}
-    end
-    """)
   end
 
   @spec move_pipeline_exs(Path.t()) :: :ok

@@ -1,6 +1,6 @@
 {
   "skip_files": ["^test/support/"],
   "coverage_options": {
-    "minimum_coverage": 66
+    "minimum_coverage": 72
   }
 }
