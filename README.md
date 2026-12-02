@@ -145,7 +145,7 @@ Run the test suite and write an HTML coverage report to `cover/excoveralls.html`
 $ mix coveralls.html
 ```
 
-Run the test suite with the coverage gate in the pix pipeline, as CI does:
+Run the test suite with the coverage gate in the `pix.test` target of the pix pipeline:
 
 ```bash
 $ pix run pix --target pix.test

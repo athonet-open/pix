@@ -67,7 +67,7 @@ defmodule Pix.CommandCase do
 
     File.cd!(project_dir)
 
-    {:ok, project_dir: project_dir, home_dir: home_dir}
+    :ok
   end
 
   @doc """

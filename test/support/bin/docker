@@ -16,7 +16,7 @@ case "$1 $2" in
     echo '{"Name":"fake-docker","OSType":"linux","Architecture":"x86_64","ServerVersion":"99.0.0","ExperimentalBuild":false,"ClientInfo":{"Version":"99.0.0","Plugins":[{"Name":"buildx","Version":"v0.99.0"}]}}'
     ;;
 "buildx inspect" | "buildx create") ;;
-"buildx build")
+"buildx build" | "run "*)
     prev=""
     for arg in "$@"; do
         if [[ "$prev" == "--output" && "$arg" == type=local,dest=* ]]; then
@@ -24,9 +24,6 @@ case "$1 $2" in
         fi
         prev="$arg"
     done
-    exit "${FAKE_DOCKER_EXIT_STATUS:-0}"
-    ;;
-"run "*)
     exit "${FAKE_DOCKER_EXIT_STATUS:-0}"
     ;;
 *)
