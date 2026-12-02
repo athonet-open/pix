@@ -139,6 +139,8 @@ Run the test suite and show the coverage of each module:
 $ mix coveralls
 ```
 
+`mix coveralls` fails when the coverage is less than 100%. Tests cover functional behaviour. A line that no functional test can reach gets a `coveralls-ignore` marker with a comment that states why, not a test written only to reach it.
+
 Run the test suite and write an HTML coverage report to `cover/excoveralls.html`:
 
 ```bash

@@ -23,6 +23,7 @@ defmodule Pix.UpgradeCheck do
         end
 
       _ ->
+        # A check that is not done or that failed. No test asserts this case: it has no output.
         # coveralls-ignore-next-line
         Task.shutdown(task, :brutal_kill)
     end
