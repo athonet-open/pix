@@ -9,7 +9,8 @@ defmodule Pix.CommandCase do
     * `HOME` and `TMPDIR` are temporary directories;
     * `CI=true`, no `PIX_*` variables, and `PIX_FORCE_PLATFORM_ARCH=amd64`;
     * git does not read its global and system configuration;
-    * the fake `docker` (`test/support/bin/docker`) is first on `PATH`, with its default mode and exit status.
+    * the fake `docker` and `mix` (`test/support/bin`) are first on `PATH`, with their default behaviour;
+    * the `:pix` `:github_api_url` application env is an unreachable URL, see `serve_github_tags/1`.
 
   The case template restores cwd, the environment and the pix `:persistent_term` state after the test.
   Command tests are not async, because cwd and the environment are global to the VM.
@@ -21,7 +22,7 @@ defmodule Pix.CommandCase do
   import ExUnit.CaptureIO
 
   @fixtures_dir Path.expand("../fixtures", __DIR__)
-  @fake_docker_dir Path.expand("bin", __DIR__)
+  @fake_bin_dir Path.expand("bin", __DIR__)
 
   using do
     quote do
@@ -48,6 +49,7 @@ defmodule Pix.CommandCase do
     on_exit(fn ->
       File.cd!(cwd)
       restore_env(env)
+      Application.delete_env(:pix, :github_api_url)
       restore_pix_persistent_terms(persistent_terms)
       File.rm_rf!(root_dir)
     end)
@@ -56,6 +58,7 @@ defmodule Pix.CommandCase do
     System.delete_env("FAKE_DOCKER_EXIT_STATUS")
     System.delete_env("FAKE_DOCKER_RUN_EXIT_STATUS")
     System.delete_env("FAKE_DOCKER_MODE")
+    System.delete_env("FAKE_MIX_EXIT_STATUS")
 
     System.put_env(%{
       "CI" => "true",
@@ -64,9 +67,12 @@ defmodule Pix.CommandCase do
       "TMPDIR" => tmp_dir,
       "GIT_CONFIG_NOSYSTEM" => "1",
       "GIT_CONFIG_GLOBAL" => "/dev/null",
-      "PATH" => "#{@fake_docker_dir}:#{System.get_env("PATH")}",
-      "FAKE_DOCKER_LOG" => Path.join(root_dir, "docker.log")
+      "PATH" => "#{@fake_bin_dir}:#{System.get_env("PATH")}",
+      "FAKE_DOCKER_LOG" => Path.join(root_dir, "docker.log"),
+      "FAKE_MIX_LOG" => Path.join(root_dir, "mix.log")
     })
+
+    Application.put_env(:pix, :github_api_url, "http://127.0.0.1:1")
 
     File.cd!(project_dir)
 
@@ -204,8 +210,47 @@ defmodule Pix.CommandCase do
 
   @doc "Returns the argv of each fake `docker` call, in call order."
   @spec docker_calls() :: [OptionParser.argv()]
-  def docker_calls do
-    case File.read(System.fetch_env!("FAKE_DOCKER_LOG")) do
+  def docker_calls, do: fake_calls("FAKE_DOCKER_LOG")
+
+  @doc "Returns the argv of each fake `mix` call, in call order."
+  @spec mix_calls() :: [OptionParser.argv()]
+  def mix_calls, do: fake_calls("FAKE_MIX_LOG")
+
+  @doc "Sets the exit status of the fake `mix` calls."
+  @spec set_mix_exit_status(non_neg_integer()) :: :ok
+  def set_mix_exit_status(status), do: System.put_env("FAKE_MIX_EXIT_STATUS", to_string(status))
+
+  @doc """
+  Starts a local GitHub API that serves `tags` as the body of the athonet-open/pix tags response,
+  and sets the `:pix` `:github_api_url` application env to its URL. When `tags` is nil, the response has the HTTP status 404.
+  """
+  @spec serve_github_tags(iodata() | nil) :: :ok
+  def serve_github_tags(tags) do
+    root_dir = Path.join(System.fetch_env!("TMPDIR"), "github_api_#{System.unique_integer([:positive])}")
+    tags_path = Path.join(root_dir, "repos/athonet-open/pix/tags")
+    File.mkdir_p!(Path.dirname(tags_path))
+    if tags, do: File.write!(tags_path, tags)
+
+    {:ok, _} = Application.ensure_all_started(:inets)
+
+    {:ok, pid} =
+      :inets.start(:httpd,
+        port: 0,
+        bind_address: {127, 0, 0, 1},
+        server_name: ~c"github_api",
+        server_root: String.to_charlist(root_dir),
+        document_root: String.to_charlist(root_dir)
+      )
+
+    ExUnit.Callbacks.on_exit(fn -> :inets.stop(:httpd, pid) end)
+
+    port = :httpd.info(pid) |> Keyword.fetch!(:port)
+    Application.put_env(:pix, :github_api_url, "http://127.0.0.1:#{port}")
+  end
+
+  @spec fake_calls(String.t()) :: [OptionParser.argv()]
+  defp fake_calls(log_env) do
+    case File.read(System.fetch_env!(log_env)) do
       {:ok, log} ->
         for call <- String.split(log, "\x1e", trim: true) do
           String.split(call, "\x1f", trim: true)

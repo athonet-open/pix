@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Fake mix CLI for the pix tests.
+#
+# It appends the argv of each call to $FAKE_MIX_LOG, in the format of the fake docker log,
+# and exits with $FAKE_MIX_EXIT_STATUS (default 0).
+
+printf '%s\x1f' "$@" >>"$FAKE_MIX_LOG"
+printf '\x1e' >>"$FAKE_MIX_LOG"
+
+exit "${FAKE_MIX_EXIT_STATUS:-0}"
