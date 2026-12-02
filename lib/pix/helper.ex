@@ -28,7 +28,7 @@ defmodule Pix.Helper do
         module
 
       _ ->
-        raise "Expected #{path} to define exactly one module per file"
+        raise Pix.Error, "Expected #{path} to define exactly one module per file\n"
     end
   end
 
