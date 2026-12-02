@@ -162,14 +162,6 @@ defmodule Pix.Project do
       System.halt(1)
     end
 
-    case config.pipelines do
-      %{^pipeline_name => pipeline} ->
-        Pix.Pipeline.run_spec(pipeline, Pix.UserSettings.get().command.run.cli_opts)
-
-      pipelines ->
-        Pix.Report.error("Unknown pipeline #{inspect(pipeline_name)}\n")
-        Pix.Report.error("Available pipelines #{inspect(Map.keys(pipelines))}\n")
-        System.halt(1)
-    end
+    Pix.Pipeline.run_spec(Pix.Config.pipeline!(config, pipeline_name), Pix.UserSettings.get().command.run.cli_opts)
   end
 end

@@ -13,16 +13,10 @@ defmodule Pix.Command.Shell do
   def cmd(user_settings, config, argv) do
     {cli_opts, args} = Pix.Helper.option_parser_parse!(argv, strict: @cli_args)
     cli_opts = Keyword.merge(user_settings.command.shell.cli_opts, cli_opts)
-    pipelines = config.pipelines
 
     case args do
-      [pipeline_name | cmd_args] when is_map_key(pipelines, pipeline_name) ->
-        Pix.Pipeline.shell(pipeline_name, pipelines[pipeline_name], cli_opts, cmd_args)
-
-      [unknown_pipeline_name | _] ->
-        Pix.Report.error("Unknown pipeline #{inspect(unknown_pipeline_name)}\n")
-        Pix.Report.error("Available pipelines #{inspect(pipelines |> Map.keys() |> Enum.sort())})\n")
-        System.halt(1)
+      [pipeline_name | cmd_args] ->
+        Pix.Pipeline.shell(pipeline_name, Pix.Config.pipeline!(config, pipeline_name), cli_opts, cmd_args)
 
       _ ->
         Pix.Report.error("'shell' command accept exactly one pipeline but got #{inspect(args)}\n")

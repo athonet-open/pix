@@ -18,6 +18,9 @@ defmodule Pix do
 
   # credo:disable-for-next-line Credo.Check.Refactor.CyclomaticComplexity
   def main(argv) do
+    # The stdout of `spec` is the run spec only
+    if match?(["spec" | _], argv), do: Pix.Report.use_stderr()
+
     Pix.Report.info("pix v#{Application.fetch_env!(:pix, :version)}\n\n")
 
     Pix.System.setup()
@@ -51,6 +54,9 @@ defmodule Pix do
       ["run" | sub_argv] ->
         Pix.Docker.setup_buildx()
         Pix.Command.Run.cmd(user_settings, config!(config), sub_argv)
+
+      ["spec" | sub_argv] ->
+        Pix.Command.Spec.cmd(user_settings, config!(config), sub_argv)
 
       ["shell" | sub_argv] ->
         Pix.Docker.setup_buildx()

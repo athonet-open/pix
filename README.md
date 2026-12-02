@@ -101,6 +101,7 @@ Key commands:
 $ pix run pix                   # Run the complete pipeline
 $ pix ls --verbose pix          # List pipeline configuration
 $ pix graph pix                 # Generate pipeline visualization
+$ pix spec pix                  # Print the run spec (Dockerfile) of the pipeline
 $ pix run --output pix          # Run pipeline and output artifacts
 ```
 

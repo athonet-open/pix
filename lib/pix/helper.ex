@@ -16,7 +16,7 @@ defmodule Pix.Helper do
         res
       rescue
         e ->
-          Exception.message(e) |> IO.puts()
+          Pix.Report.error(Exception.message(e) <> "\n")
           System.halt(1)
       end
 
@@ -38,7 +38,7 @@ defmodule Pix.Helper do
     res
   rescue
     e ->
-      Exception.message(e) |> IO.puts()
+      Pix.Report.error(Exception.message(e) <> "\n")
       System.halt(1)
   end
 

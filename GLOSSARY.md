@@ -49,3 +49,8 @@ A stage that only other stages can use. A user cannot select it as a target.
 **Pipeline context**:
 The root directory of the pipeline source: the local path or the git checkout, without the sub-directory. A pipeline definition copies its own files from the pipeline context with `pipeline_ctx()`.
 _Avoid_: pipeline directory, the directory that contains `pipeline.exs`
+
+### Run
+
+**Run spec**:
+What `pix run` gives to BuildKit for a pipeline, except the build contexts: the Dockerfile, the build args and the platform. `pix spec` prints it.

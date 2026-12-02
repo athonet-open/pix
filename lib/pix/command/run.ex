@@ -16,20 +16,11 @@ defmodule Pix.Command.Run do
 
   @spec cmd(Pix.UserSettings.t(), Pix.Config.t(), OptionParser.argv()) :: :ok
   def cmd(user_settings, config, argv) do
-    {cli_opts, args} = Pix.Helper.option_parser_parse!(argv, strict: @cli_args)
-    cli_opts = Keyword.merge(user_settings.command.run.cli_opts, cli_opts)
-    pipelines = config.pipelines
-
-    validate_run_cli_opts!(cli_opts)
+    {cli_opts, args} = parse_cli_opts!(user_settings, argv)
 
     case args do
-      [pipeline_name] when is_map_key(pipelines, pipeline_name) ->
-        Pix.Pipeline.run(pipelines[pipeline_name], cli_opts)
-
-      [unknown_pipeline_name] ->
-        Pix.Report.error("Unknown pipeline #{inspect(unknown_pipeline_name)}\n")
-        Pix.Report.error("Available pipelines #{inspect(Map.keys(pipelines))})\n")
-        System.halt(1)
+      [pipeline_name] ->
+        Pix.Pipeline.run(Pix.Config.pipeline!(config, pipeline_name), cli_opts)
 
       _ ->
         Pix.Report.error("'run' command accept exactly one pipeline but got #{inspect(args)}\n")
@@ -39,8 +30,17 @@ defmodule Pix.Command.Run do
     :ok
   end
 
-  @spec validate_run_cli_opts!(OptionParser.parsed()) :: :ok
-  defp validate_run_cli_opts!(cli_opts) do
+  @spec parse_cli_opts!(Pix.UserSettings.t(), OptionParser.argv(), keyword()) ::
+          {OptionParser.parsed(), args :: [String.t()]}
+  def parse_cli_opts!(user_settings, argv, extra_cli_args \\ []) do
+    {cli_opts, args} = Pix.Helper.option_parser_parse!(argv, strict: extra_cli_args ++ @cli_args)
+    cli_opts = Keyword.merge(user_settings.command.run.cli_opts, cli_opts)
+    validate_cli_opts!(cli_opts)
+    {cli_opts, args}
+  end
+
+  @spec validate_cli_opts!(OptionParser.parsed()) :: :ok
+  defp validate_cli_opts!(cli_opts) do
     if Keyword.has_key?(cli_opts, :tag) and not Keyword.has_key?(cli_opts, :target) do
       Pix.Report.error("--tag option requires a --target\n")
       System.halt(1)

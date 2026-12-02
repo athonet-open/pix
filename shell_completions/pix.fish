@@ -4,12 +4,20 @@ complete -c pix -e
 complete -c pix -f -d "Pipelines for buildx"
 
 # Function to find the pipeline name from the command line
-# Scans tokens starting after "pix <subcommand>", returning the first non-flag positional argument
+# Scans tokens starting after "pix <subcommand>", returning the first positional argument
+# that is not an option or the value of an option
 function __pix_find_pipeline
     set --local cmd_tokens (commandline --tokens-expanded)
+    set --local value_opts --arg --format --no-cache-filter --progress --save --secret --ssh --tag --target
+    set --local skip_value 0
     for i in (seq 3 (count $cmd_tokens))
-        if not string match -q -- "-*" $cmd_tokens[$i]
-            echo $cmd_tokens[$i]
+        set --local token $cmd_tokens[$i]
+        if test $skip_value -eq 1
+            set skip_value 0
+        else if contains -- $token $value_opts
+            set skip_value 1
+        else if not string match -q -- "-*" $token
+            echo $token
             return
         end
     end
@@ -61,6 +69,7 @@ end
 complete -c pix -n "__fish_use_subcommand" -a "ls" -d "List the current project's pipelines"
 complete -c pix -n "__fish_use_subcommand" -a "graph" -d "Prints the pipeline graph"
 complete -c pix -n "__fish_use_subcommand" -a "run" -d "Run PIPELINE"
+complete -c pix -n "__fish_use_subcommand" -a "spec" -d "Print the run spec of PIPELINE"
 complete -c pix -n "__fish_use_subcommand" -a "shell" -d "Shell into the specified target of the PIPELINE"
 complete -c pix -n "__fish_use_subcommand" -a "upgrade" -d "Upgrade pix to the latest version"
 complete -c pix -n "__fish_use_subcommand" -a "setup" -d "Run the interactive setup wizard"
@@ -91,6 +100,12 @@ complete -c pix -n "__fish_seen_subcommand_from run" -l "save" -d "Save the TARG
 complete -c pix -n "__fish_seen_subcommand_from run" -l "no-cache" -d "Do not use cache when building the image"
 complete -c pix -n "__fish_seen_subcommand_from run" -l "no-cache-filter" -rf -d "Do not cache specified targets" -a "(__pix_get_run_targets)"
 
+# spec command options
+complete -c pix -n "__fish_seen_subcommand_from spec" -a "(__pix_get_pipelines)" -d "Pipeline"
+complete -c pix -n "__fish_seen_subcommand_from spec" -l "format" -rf -d "Output format" -a "dockerfile json"
+complete -c pix -n "__fish_seen_subcommand_from spec" -l "arg" -rf -d "Set one or more pipeline ARG (format KEY=value)" -a "(__pix_get_run_target_args)"
+complete -c pix -n "__fish_seen_subcommand_from spec" -l "target" -rf -d "The run spec for a specific TARGET" -a "(__pix_get_run_targets)"
+
 # shell command options
 complete -c pix -n "__fish_seen_subcommand_from shell" -a "(__pix_get_pipelines)" -d "Pipeline"
 complete -c pix -n "__fish_seen_subcommand_from shell" -l "ssh" -d "Forward SSH agent/keys to shell container (default, or id=path)" -rf
@@ -106,7 +121,7 @@ complete -c pix -n "__fish_seen_subcommand_from upgrade" -l "dry-run" -d "Only c
 complete -c pix -n "__fish_seen_subcommand_from cache" -a "info\t'Show info about the cache' update\t'Update the cache of remote git pipelines' outdated\t'Check if cached pipelines are outdated' clear\t'Clear the cache of remote git pipelines'"
 
 # help command options
-complete -c pix -n "__fish_seen_subcommand_from help" -a "ls graph run shell setup upgrade cache completion_script version" -d "Command"
+complete -c pix -n "__fish_seen_subcommand_from help" -a "ls graph run spec shell setup upgrade cache completion_script version" -d "Command"
 
 # completion_script command options
 complete -c pix -n "__fish_seen_subcommand_from completion_script" -a "fish" -d "Fish completion script"

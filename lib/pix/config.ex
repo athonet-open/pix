@@ -86,6 +86,20 @@ defmodule Pix.Config do
   def loaded, do: :persistent_term.get({__MODULE__, :loaded}, nil)
 
   @doc false
+  @spec pipeline!(t(), pipeline_name()) :: pipeline()
+  def pipeline!(config, pipeline_name) do
+    case config.pipelines do
+      %{^pipeline_name => pipeline} ->
+        pipeline
+
+      pipelines ->
+        Pix.Report.error("Unknown pipeline #{inspect(pipeline_name)}\n")
+        Pix.Report.error("Available pipelines #{inspect(pipelines |> Map.keys() |> Enum.sort())}\n")
+        System.halt(1)
+    end
+  end
+
+  @doc false
   @spec checkout_base_dir() :: Path.t()
   def checkout_base_dir, do: Path.join(".pipeline", "checkout")
 

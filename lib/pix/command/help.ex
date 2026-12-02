@@ -10,7 +10,7 @@ defmodule Pix.Command.Help do
   def cmd(argv) do
     argv =
       if argv == [] do
-        ["ls", "graph", "run", "shell", "setup", "upgrade", "cache", "completion_script", "version", "help"]
+        ["ls", "graph", "run", "spec", "shell", "setup", "upgrade", "cache", "completion_script", "version", "help"]
       else
         argv
       end
@@ -101,6 +101,29 @@ defmodule Pix.Command.Help do
           #{_opt("--tag")}               Tag the TARGET's docker image (default: no tag)
                               Requires --target.
           #{_opt("--target")}            Run PIPELINE for a specific TARGET (default: the PIPELINE default targets, required if there are none)
+    """
+  end
+
+  defp help_cmd("spec") do
+    """
+    #{_cmd("pix spec")} [#{_opt("--format FORMAT")}] [#{_opt("--arg ARG")} ...] [#{_opt("--target TARGET")}] [RUN_OPTIONS] PIPELINE
+
+      Print the run spec of PIPELINE: the Dockerfile, the build args and the platform that `pix run PIPELINE` gives to buildx.
+      The Dockerfile includes the private stage "<DEFINITION_NAME>.pipeline" that collects the outputs of the run targets.
+      DEFINITION_NAME is the name that the pipeline definition gives itself.
+
+      The command accepts the `pix run` options and applies the `run` options of the user settings.
+      Only #{_opt("--arg")} and #{_opt("--target")} change the run spec. The command does not run the build.
+      The command writes the run spec to stdout and all the other messages to stderr.
+
+      ARGS:
+          PIPELINE            The selected pipeline
+
+      OPTIONS:
+          #{_opt("--format")}            Output format - "dockerfile", "json" (default "dockerfile").
+                              "json" prints the Dockerfile, the build args and the platform.
+          #{_opt("--arg")}*              Set one or more pipeline ARG (format KEY=value)
+          #{_opt("--target")}            The run spec for a specific TARGET (default: the PIPELINE default targets, required if there are none)
     """
   end
 
