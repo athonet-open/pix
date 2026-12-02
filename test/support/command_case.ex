@@ -103,6 +103,14 @@ defmodule Pix.CommandCase do
   @spec set_docker_exit_status(non_neg_integer()) :: :ok
   def set_docker_exit_status(status), do: System.put_env("FAKE_DOCKER_EXIT_STATUS", to_string(status))
 
+  @doc "Writes `settings` (the Elixir source of a settings map) to the user settings file in `HOME`."
+  @spec write_user_settings(String.t()) :: :ok
+  def write_user_settings(settings) do
+    path = Path.join(System.fetch_env!("HOME"), ".config/pix/settings.exs")
+    File.mkdir_p!(Path.dirname(path))
+    File.write!(path, settings)
+  end
+
   @doc "Returns the argv of each fake `docker` call, in call order."
   @spec docker_calls() :: [OptionParser.argv()]
   def docker_calls do

@@ -95,12 +95,6 @@ defmodule Pix.Command.SpecTest do
     end
   end
 
-  defp write_user_settings(settings) do
-    path = Path.join(System.fetch_env!("HOME"), ".config/pix/settings.exs")
-    File.mkdir_p!(Path.dirname(path))
-    File.write!(path, settings)
-  end
-
   defp build_args(argv) do
     assert {:ok, stdout, _stderr} = pix(["spec", "app", "--format", "json" | argv])
     Jason.decode!(stdout)["build_args"]
