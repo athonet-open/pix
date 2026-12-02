@@ -248,6 +248,18 @@ defmodule Pix.CommandCase do
     Application.put_env(:pix, :github_api_url, "http://127.0.0.1:#{port}")
   end
 
+  @doc """
+  Waits until the process of `task` exits.
+
+  The task sends its reply before it exits, so after this call `Task.yield(task, 0)` returns the reply.
+  """
+  @spec await_task_exit(Task.t()) :: :ok
+  def await_task_exit(%Task{pid: pid}) do
+    ref = Process.monitor(pid)
+    assert_receive {:DOWN, ^ref, :process, ^pid, _reason}, 10_000
+    :ok
+  end
+
   @spec fake_calls(String.t()) :: [OptionParser.argv()]
   defp fake_calls(log_env) do
     case File.read(System.fetch_env!(log_env)) do

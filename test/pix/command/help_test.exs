@@ -15,4 +15,11 @@ defmodule Pix.Command.HelpTest do
     assert stdout =~ "\npix graph [--format FORMAT] PIPELINE\n\n  Prints the pipeline graph.\n"
     refute stdout =~ "\npix ls"
   end
+
+  test "help with an unknown command prints no command help" do
+    assert {:ok, stdout, _stderr} = pix(["help", "unknown"])
+
+    assert stdout =~ "COMMANDS:"
+    refute stdout =~ "\npix "
+  end
 end

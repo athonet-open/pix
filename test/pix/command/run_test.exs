@@ -175,6 +175,15 @@ defmodule Pix.Command.RunTest do
     assert docker_build_calls() == []
   end
 
+  test "PIX_DEBUG=true reports the docker commands and the Dockerfile" do
+    System.put_env("PIX_DEBUG", "true")
+
+    assert {:ok, stdout, _stderr} = pix(["run", "app"])
+
+    assert stdout =~ ~s(/docker", "buildx", "build", "--target", "app.pipeline")
+    assert stdout =~ "FROM docker.io/library/alpine:3 AS app.base\n"
+  end
+
   test "PIX_DOCKER_BUILDX_DEBUG=true builds with docker buildx debug build" do
     System.put_env("PIX_DOCKER_BUILDX_DEBUG", "true")
 

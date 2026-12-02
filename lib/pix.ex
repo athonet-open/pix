@@ -1,6 +1,8 @@
 defmodule Pix do
   @moduledoc false
 
+  # main/1 halts the VM. The escript runs it.
+  # coveralls-ignore-start
   @spec main(OptionParser.argv()) :: :ok
   def main(argv) do
     cli(argv)
@@ -9,6 +11,8 @@ defmodule Pix do
       if e.message, do: Pix.Report.error(e.message)
       System.halt(e.exit_status)
   end
+
+  # coveralls-ignore-stop
 
   @spec cli(OptionParser.argv()) :: :ok
   def cli(["__complete_" <> shell_type | sub_argv]) do
@@ -75,6 +79,7 @@ defmodule Pix do
         Pix.Command.Upgrade.cmd(user_settings, sub_argv)
 
       ["setup" | sub_argv] ->
+        # coveralls-ignore-next-line
         Pix.Command.Setup.cmd(sub_argv)
 
       ["help" | sub_argv] ->
@@ -118,8 +123,8 @@ defmodule Pix do
       command in skip_commands or
         String.starts_with?(command, "__complete_") or
         Pix.Env.ci?() or
-        not Pix.IO.tty?() or
-        File.regular?(Pix.UserSettings.settings_path())
+        File.regular?(Pix.UserSettings.settings_path()) or
+        not Pix.IO.tty?()
 
     # The setup wizard reads interactive input from fd 0.
     # coveralls-ignore-start

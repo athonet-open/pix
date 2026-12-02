@@ -257,6 +257,7 @@ defmodule Pix.IO do
   @spec tty?() :: boolean()
   def tty? do
     case :io.columns() do
+      # coveralls-ignore-next-line
       {:ok, _} -> true
       {:error, _} -> false
     end

@@ -33,6 +33,10 @@ defmodule Pix.Command.CompletionTest do
       assert {:ok, stdout, _stderr} = pix(["__complete_fish", "arg", "app", "app.build"])
       assert lines(stdout) == ["FROM_ENV", "GREETING", "PIX_PIPELINE_TARGET", "TOOL"]
     end
+
+    test "prints nothing for an unknown completion" do
+      assert {:ok, "", _stderr} = pix(["__complete_fish", "unknown"])
+    end
   end
 
   @spec lines(String.t()) :: [String.t()]

@@ -6,7 +6,6 @@ defmodule Pix.UpgradeCheck do
   @spec start() :: Task.t() | nil
   def start do
     if enabled?() do
-      # coveralls-ignore-next-line
       Task.async(&get_latest_version_from_github/0)
     end
   end
@@ -14,8 +13,6 @@ defmodule Pix.UpgradeCheck do
   @spec maybe_notify(Task.t() | nil) :: :ok
   def maybe_notify(nil), do: :ok
 
-  # The notice depends on the timing of the background check.
-  # coveralls-ignore-start
   def maybe_notify(%Task{} = task) do
     case Task.yield(task, 0) do
       {:ok, {:ok, latest_version}} ->
@@ -31,8 +28,6 @@ defmodule Pix.UpgradeCheck do
 
     :ok
   end
-
-  # coveralls-ignore-stop
 
   @spec get_latest_version_from_github() :: {:ok, String.t()} | {:error, term()} | nil
   def get_latest_version_from_github do
@@ -62,7 +57,6 @@ defmodule Pix.UpgradeCheck do
     not Pix.Env.ci?() and System.get_env("PIX_DISABLE_UPGRADE_CHECK") != "true"
   end
 
-  # coveralls-ignore-start
   defp notify_upgrade(current_version, latest_version) do
     Pix.IO.notify_box("Pix upgrade available", [
       "  v#{current_version} → v#{latest_version}",
@@ -70,6 +64,4 @@ defmodule Pix.UpgradeCheck do
       "  Run 'pix upgrade' to update"
     ])
   end
-
-  # coveralls-ignore-stop
 end

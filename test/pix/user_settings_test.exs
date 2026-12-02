@@ -22,4 +22,23 @@ defmodule Pix.UserSettingsTest do
     assert option_values(run_argv, "--network") == ["host"]
     assert ls_stdout =~ "▶️ app.build\n      • Description: Build the app\n"
   end
+
+  test "a settings file that raises fails with the error message" do
+    write_user_settings(~s(raise Pix.Error, "invalid settings\\n"))
+    assert {%Pix.Error{message: "invalid settings\n"}, _stdout, _stderr} = pix(["ls"])
+
+    write_user_settings(~s(raise "invalid settings"))
+    assert {%Pix.Error{message: "invalid settings\n"}, _stdout, _stderr} = pix(["ls"])
+  end
+
+  test "without a settings file and without a TTY, pix does not start the setup wizard outside CI" do
+    System.delete_env("CI")
+    System.put_env("PIX_DISABLE_UPGRADE_CHECK", "true")
+    System.put_env("PIX_DISABLE_CACHE_CHECK", "true")
+
+    assert {:ok, stdout, _stderr} = pix(["ls"])
+
+    refute stdout =~ "setup wizard"
+    refute File.exists?(Pix.UserSettings.settings_path())
+  end
 end
