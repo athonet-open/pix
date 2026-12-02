@@ -13,4 +13,14 @@ defmodule Fixture.Pipeline do
     |> stage("app.test", from: "app.build", description: "Test the app", cache: false)
     |> run("echo test")
   end
+
+  @impl true
+  def shell(pipeline, shell_stage, from_target) do
+    from_target = if from_target == :default, do: "app.base", else: from_target
+
+    pipeline
+    |> stage(shell_stage, from: from_target)
+    |> run("apk add --no-cache bash")
+    |> cmd(["bash"])
+  end
 end

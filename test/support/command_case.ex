@@ -53,6 +53,7 @@ defmodule Pix.CommandCase do
 
     for {name, _} <- env, String.starts_with?(name, "PIX_"), do: System.delete_env(name)
     System.delete_env("FAKE_DOCKER_EXIT_STATUS")
+    System.delete_env("FAKE_DOCKER_RUN_EXIT_STATUS")
 
     System.put_env(%{
       "CI" => "true",
@@ -99,9 +100,14 @@ defmodule Pix.CommandCase do
     end
   end
 
-  @doc "Sets the exit status of the fake `docker buildx build` and `docker run` calls."
-  @spec set_docker_exit_status(non_neg_integer()) :: :ok
-  def set_docker_exit_status(status), do: System.put_env("FAKE_DOCKER_EXIT_STATUS", to_string(status))
+  @doc """
+  Sets the exit status of the fake `docker buildx build` and `docker run` calls (`:all`),
+  or of the fake `docker run` calls only (`:run`).
+  """
+  @spec set_docker_exit_status(non_neg_integer(), :all | :run) :: :ok
+  def set_docker_exit_status(status, command \\ :all)
+  def set_docker_exit_status(status, :all), do: System.put_env("FAKE_DOCKER_EXIT_STATUS", to_string(status))
+  def set_docker_exit_status(status, :run), do: System.put_env("FAKE_DOCKER_RUN_EXIT_STATUS", to_string(status))
 
   @doc "Writes `settings` (the Elixir source of a settings map) to the user settings file in `HOME`."
   @spec write_user_settings(String.t()) :: :ok
@@ -129,6 +135,19 @@ defmodule Pix.CommandCase do
   @spec docker_build_calls() :: [OptionParser.argv()]
   def docker_build_calls do
     for ["buildx", "build" | argv] <- docker_calls(), do: argv
+  end
+
+  @doc "Returns the argv after `run` of each fake `docker run` call, in call order."
+  @spec docker_run_calls() :: [OptionParser.argv()]
+  def docker_run_calls do
+    for ["run" | argv] <- docker_calls(), do: argv
+  end
+
+  @doc "Returns the content of the Dockerfile that the `--file` option of the `docker buildx build` `argv` names."
+  @spec dockerfile(OptionParser.argv()) :: String.t()
+  def dockerfile(build_argv) do
+    [path] = option_values(build_argv, "--file")
+    File.read!(path)
   end
 
   @doc "Returns the values of each occurrence of `option` (for example `--build-arg`) in `argv`."

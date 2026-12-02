@@ -15,8 +15,7 @@ defmodule Pix.Command.RunTest do
     assert option_values(argv, "--build-arg") == ["GREETING=hello"]
     assert List.last(argv) == "."
 
-    assert [dockerfile_path] = option_values(argv, "--file")
-    dockerfile = File.read!(dockerfile_path)
+    dockerfile = dockerfile(argv)
     assert dockerfile =~ "FROM docker.io/library/alpine:3 AS app.base\n"
     assert dockerfile =~ ~s(FROM scratch AS app.pipeline\nCOPY --from="app.test" /pix.nothing* /)
   end
@@ -25,8 +24,7 @@ defmodule Pix.Command.RunTest do
     assert {:ok, _stdout, _stderr} = pix(["run", "--target", "app.build", "app"])
 
     assert [argv] = docker_build_calls()
-    assert [dockerfile_path] = option_values(argv, "--file")
-    dockerfile = File.read!(dockerfile_path)
+    dockerfile = dockerfile(argv)
     assert dockerfile =~ ~s(FROM scratch AS app.pipeline\nCOPY --from="app.build" /pix.nothing* /)
     refute dockerfile =~ ~s(COPY --from="app.test")
   end
