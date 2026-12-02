@@ -5,7 +5,7 @@ defmodule Pix.Pipeline.SDKTest do
   import Pix.Pipeline.SDK.Extra
 
   describe "dump/1" do
-    test "a multistage pipeline" do
+    test "a multistage pipeline definition" do
       pipeline =
         pipeline("gohello")
         |> stage("build", from: "golang:1.23", private: true)
@@ -217,7 +217,7 @@ defmodule Pix.Pipeline.SDKTest do
   end
 
   describe "metadata" do
-    test "pipeline options" do
+    test "pipeline definition options" do
       pipeline =
         pipeline("p",
           description: "My pipeline",
@@ -233,7 +233,7 @@ defmodule Pix.Pipeline.SDKTest do
              } = pipeline
     end
 
-    test "pipeline defaults" do
+    test "pipeline definition defaults" do
       assert %{description: "", dockerignore: [], directives: []} = pipeline("p")
     end
 
@@ -321,12 +321,12 @@ defmodule Pix.Pipeline.SDKTest do
     end
 
     test "the RUN instruction fails when the arg is missing or empty", %{instructions: instructions} do
-      assert run_heredoc(instructions, nil) == {"ERROR: 'DEPLOY_TARGET' is required\n", 1}
-      assert run_heredoc(instructions, "") == {"ERROR: 'DEPLOY_TARGET' is required\n", 1}
+      assert run_heredoc(instructions, [{"DEPLOY_TARGET", nil}]) == {"ERROR: 'DEPLOY_TARGET' is required\n", 1}
+      assert run_heredoc(instructions, [{"DEPLOY_TARGET", ""}]) == {"ERROR: 'DEPLOY_TARGET' is required\n", 1}
     end
 
     test "the RUN instruction passes when the arg is set", %{instructions: instructions} do
-      assert run_heredoc(instructions, "aws") == {"", 0}
+      assert run_heredoc(instructions, [{"DEPLOY_TARGET", "aws"}]) == {"", 0}
     end
   end
 
@@ -342,8 +342,8 @@ defmodule Pix.Pipeline.SDKTest do
 
   defp stage!(pipeline, name), do: Enum.find(pipeline.stages, &(&1.stage == name)) || flunk("no stage #{name}")
 
-  defp run_heredoc(instructions, deploy_target) do
+  defp run_heredoc(instructions, env) do
     [_, script] = Regex.run(~r/<<EOT\n(.*)\nEOT/s, instructions)
-    System.cmd("sh", ["-c", script], env: [{"DEPLOY_TARGET", deploy_target}], stderr_to_stdout: true)
+    System.cmd("sh", ["-c", script], env: env, stderr_to_stdout: true)
   end
 end
