@@ -162,6 +162,6 @@ defmodule Pix.Project do
       System.halt(1)
     end
 
-    Pix.Pipeline.run_spec(Pix.Config.pipeline!(config, pipeline_name), Pix.UserSettings.get().command.run.cli_opts)
+    Pix.Pipeline.run_spec(Pix.Config.pipeline!(config, pipeline_name), Pix.UserSettings.loaded().command.run.cli_opts)
   end
 end
