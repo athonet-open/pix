@@ -17,8 +17,6 @@ defmodule Pix.Pipeline.SDKTest do
 
       assert dump(pipeline) ==
                dockerfile("""
-
-
                FROM golang:1.23 AS build
                COPY hello.go .
                RUN go build -o hello hello.go
@@ -45,14 +43,22 @@ defmodule Pix.Pipeline.SDKTest do
                FROM ${BASE_IMAGE} AS app
                """)
     end
+
+    test "global args without parser directives start the Dockerfile" do
+      pipeline = pipeline("p") |> global_arg("VERSION", "1.0") |> stage("app")
+
+      assert dump(pipeline) ==
+               dockerfile("""
+               ARG VERSION="1.0"
+               FROM scratch AS app
+               """)
+    end
   end
 
   describe "stage/3" do
     test "starts a FROM instruction with the stage name" do
       assert pipeline("p") |> stage("build", from: "golang:1.23") |> dump() ==
                dockerfile("""
-
-
                FROM golang:1.23 AS build
                """)
     end
@@ -60,8 +66,6 @@ defmodule Pix.Pipeline.SDKTest do
     test "the base image is scratch by default" do
       assert pipeline("p") |> stage("app") |> dump() ==
                dockerfile("""
-
-
                FROM scratch AS app
                """)
     end
@@ -341,7 +345,7 @@ defmodule Pix.Pipeline.SDKTest do
 
   # The instructions that `add_instructions` appends to a stage, as dump/1 serializes them.
   defp instructions(add_instructions) do
-    "\n\nFROM scratch AS s\n" <> instructions = dump(pipeline("p") |> stage("s") |> add_instructions.()) <> "\n"
+    "FROM scratch AS s\n" <> instructions = dump(pipeline("p") |> stage("s") |> add_instructions.()) <> "\n"
 
     String.trim_trailing(instructions, "\n")
   end

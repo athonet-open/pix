@@ -438,7 +438,9 @@ defmodule Pix.Pipeline.SDK do
       |> Enum.reverse()
       |> Enum.map_join("\n\n", &serialize_stage/1)
 
-    parser_directives_string <> "\n" <> global_args_string <> "\n" <> stages_string
+    [parser_directives_string, global_args_string, stages_string]
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.join("\n")
   end
 
   @spec raise_no_stage :: no_return()
