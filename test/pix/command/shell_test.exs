@@ -125,6 +125,6 @@ defmodule Pix.Command.ShellTest do
   end
 
   test "fails without a pipeline" do
-    assert_one_pipeline_required("shell")
+    assert {%Pix.Error{message: "'shell' command requires a pipeline\n"}, _stdout, _stderr} = pix(["shell"])
   end
 end

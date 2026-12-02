@@ -112,7 +112,7 @@ defmodule Pix.CommandCase do
   @spec assert_one_pipeline_required(String.t()) :: true
   def assert_one_pipeline_required(command) do
     assert {%Pix.Error{message: message}, _stdout, _stderr} = pix([command])
-    assert message == "'#{command}' command accept exactly one pipeline but got []\n"
+    assert message == "'#{command}' command accepts exactly one pipeline but got []\n"
   end
 
   @doc """

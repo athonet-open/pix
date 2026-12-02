@@ -30,4 +30,12 @@ defmodule Pix.Command.LsTest do
     assert stdout =~ "📦 tools\n"
     refute stdout =~ "📦 app\n"
   end
+
+  test "fails for an unknown pipeline or more than one pipeline" do
+    assert {%Pix.Error{message: message}, _stdout, _stderr} = pix(["ls", "missing"])
+    assert message == ~s(Unknown pipeline "missing"\nAvailable pipelines ["app", "tools"]\n)
+
+    assert {%Pix.Error{message: message}, _stdout, _stderr} = pix(["ls", "app", "tools"])
+    assert message == ~s('ls' command accepts at most one pipeline but got ["app", "tools"]\n)
+  end
 end

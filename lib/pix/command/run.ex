@@ -23,7 +23,7 @@ defmodule Pix.Command.Run do
         Pix.Pipeline.run(Pix.Config.pipeline!(config, pipeline_name), cli_opts)
 
       _ ->
-        raise Pix.Error, "'run' command accept exactly one pipeline but got #{inspect(args)}\n"
+        raise Pix.Error, "'run' command accepts exactly one pipeline but got #{inspect(args)}\n"
     end
 
     :ok

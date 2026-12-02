@@ -22,7 +22,7 @@ defmodule Pix.Command.Spec do
         end
 
       _ ->
-        raise Pix.Error, "'spec' command accept exactly one pipeline but got #{inspect(args)}\n"
+        raise Pix.Error, "'spec' command accepts exactly one pipeline but got #{inspect(args)}\n"
     end
 
     :ok
