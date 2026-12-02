@@ -125,6 +125,34 @@ $ pix setup
 
 See the `Pix.UserSettings` module documentation for configuration options.
 
+## Development
+
+Run the test suite:
+
+```bash
+$ mix test
+```
+
+Run the test suite and show the coverage of each module:
+
+```bash
+$ mix coveralls
+```
+
+Run the test suite and write an HTML coverage report to `cover/excoveralls.html`:
+
+```bash
+$ mix coveralls.html
+```
+
+Run the test suite with the coverage gate in the pix pipeline, as CI does:
+
+```bash
+$ pix run pix --target pix.test
+```
+
+`pix.test` fails when the total coverage is less than `minimum_coverage` in `coveralls.json`.
+
 ## Security
 
 - Only import remote pipelines from verified, trusted sources

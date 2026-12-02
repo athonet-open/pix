@@ -13,6 +13,7 @@ defmodule Pix2Pix.Project do
             "pix.credo",
             "pix.format",
             "pix.dialyzer",
+            "pix.test",
             "pix.app"
           ]
         }

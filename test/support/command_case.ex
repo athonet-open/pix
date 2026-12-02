@@ -1,0 +1,169 @@
+defmodule Pix.CommandCase do
+  @moduledoc """
+  Case template for tests that run pix commands with `Pix.cli/1`.
+
+  Each test runs in this environment:
+
+    * cwd is a temporary copy of the fixture project that the `:fixture` tag names
+      (a directory in `test/fixtures`), or an empty temporary directory;
+    * `HOME` and `TMPDIR` are temporary directories;
+    * `CI=true`, no `PIX_*` variables, and `PIX_FORCE_PLATFORM_ARCH=amd64`;
+    * git does not read its global and system configuration;
+    * the fake `docker` (`test/support/bin/docker`) is first on `PATH`.
+
+  The case template restores cwd, the environment and the pix `:persistent_term` state after the test.
+  Command tests are not async, because cwd and the environment are global to the VM.
+  """
+
+  use ExUnit.CaseTemplate
+
+  import ExUnit.CaptureIO
+
+  @fixtures_dir Path.expand("../fixtures", __DIR__)
+  @fake_docker_dir Path.expand("bin", __DIR__)
+
+  using do
+    quote do
+      import Pix.CommandCase
+    end
+  end
+
+  setup context do
+    cwd = File.cwd!()
+    env = System.get_env()
+    persistent_terms = pix_persistent_terms()
+
+    root_dir = Path.join(System.tmp_dir!(), "pix_test_#{System.unique_integer([:positive])}")
+    project_dir = Path.join(root_dir, "project")
+    home_dir = Path.join(root_dir, "home")
+    tmp_dir = Path.join(root_dir, "tmp")
+
+    Enum.each([project_dir, home_dir, tmp_dir], &File.mkdir_p!/1)
+
+    if fixture = context[:fixture] do
+      File.cp_r!(Path.join(@fixtures_dir, fixture), project_dir)
+    end
+
+    on_exit(fn ->
+      File.cd!(cwd)
+      restore_env(env)
+      restore_pix_persistent_terms(persistent_terms)
+      File.rm_rf!(root_dir)
+    end)
+
+    for {name, _} <- env, String.starts_with?(name, "PIX_"), do: System.delete_env(name)
+    System.delete_env("FAKE_DOCKER_EXIT_STATUS")
+
+    System.put_env(%{
+      "CI" => "true",
+      "PIX_FORCE_PLATFORM_ARCH" => "amd64",
+      "HOME" => home_dir,
+      "TMPDIR" => tmp_dir,
+      "GIT_CONFIG_NOSYSTEM" => "1",
+      "GIT_CONFIG_GLOBAL" => "/dev/null",
+      "PATH" => "#{@fake_docker_dir}:#{System.get_env("PATH")}",
+      "FAKE_DOCKER_LOG" => Path.join(root_dir, "docker.log")
+    })
+
+    File.cd!(project_dir)
+
+    {:ok, project_dir: project_dir, home_dir: home_dir}
+  end
+
+  @doc """
+  Runs the pix command `argv` with `Pix.cli/1`.
+
+  Returns `{result, stdout, stderr}`, where `result` is `:ok` or the `Pix.Error` that the command raised.
+  The output has no ANSI escape sequences.
+  """
+  @spec pix(OptionParser.argv()) :: {:ok | Pix.Error.t(), stdout :: String.t(), stderr :: String.t()}
+  def pix(argv) do
+    ansi_enabled = Application.get_env(:elixir, :ansi_enabled)
+    Application.put_env(:elixir, :ansi_enabled, false)
+
+    try do
+      {{result, stdout}, stderr} =
+        with_io(:stderr, fn ->
+          with_io(fn ->
+            try do
+              Pix.cli(argv)
+            rescue
+              e in Pix.Error -> e
+            end
+          end)
+        end)
+
+      {result, stdout, stderr}
+    after
+      Application.put_env(:elixir, :ansi_enabled, ansi_enabled)
+    end
+  end
+
+  @doc "Sets the exit status of the fake `docker buildx build` and `docker run` calls."
+  @spec set_docker_exit_status(non_neg_integer()) :: :ok
+  def set_docker_exit_status(status), do: System.put_env("FAKE_DOCKER_EXIT_STATUS", to_string(status))
+
+  @doc "Returns the argv of each fake `docker` call, in call order."
+  @spec docker_calls() :: [OptionParser.argv()]
+  def docker_calls do
+    case File.read(System.fetch_env!("FAKE_DOCKER_LOG")) do
+      {:ok, log} ->
+        for call <- String.split(log, "\x1e", trim: true) do
+          String.split(call, "\x1f", trim: true)
+        end
+
+      {:error, :enoent} ->
+        []
+    end
+  end
+
+  @doc "Returns the argv after `buildx build` of each fake `docker buildx build` call, in call order."
+  @spec docker_build_calls() :: [OptionParser.argv()]
+  def docker_build_calls do
+    for ["buildx", "build" | argv] <- docker_calls(), do: argv
+  end
+
+  @doc "Returns the values of each occurrence of `option` (for example `--build-arg`) in `argv`."
+  @spec option_values(OptionParser.argv(), String.t()) :: [String.t()]
+  def option_values(argv, option) do
+    argv
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.flat_map(fn
+      [^option, value] -> [value]
+      _ -> []
+    end)
+  end
+
+  @spec restore_env(%{String.t() => String.t()}) :: :ok
+  defp restore_env(env) do
+    for {name, _} <- System.get_env(), not is_map_key(env, name), do: System.delete_env(name)
+    System.put_env(env)
+  end
+
+  @spec pix_persistent_terms() :: %{term() => term()}
+  defp pix_persistent_terms do
+    for {key, value} <- :persistent_term.get(), pix_key?(key), into: %{}, do: {key, value}
+  end
+
+  @spec restore_pix_persistent_terms(%{term() => term()}) :: :ok
+  defp restore_pix_persistent_terms(persistent_terms) do
+    for {key, _} <- pix_persistent_terms(), not is_map_key(persistent_terms, key), do: :persistent_term.erase(key)
+
+    for {key, value} <- persistent_terms, :persistent_term.get(key, make_ref()) !== value do
+      :persistent_term.put(key, value)
+    end
+
+    :ok
+  end
+
+  @spec pix_key?(term()) :: boolean()
+  defp pix_key?({module, _}) when is_atom(module), do: module == :pix or pix_module?(module)
+  defp pix_key?(key) when is_atom(key), do: String.starts_with?(Atom.to_string(key), "pix_")
+  defp pix_key?(_), do: false
+
+  @spec pix_module?(atom()) :: boolean()
+  defp pix_module?(module) do
+    name = Atom.to_string(module)
+    name == "Elixir.Pix" or String.starts_with?(name, "Elixir.Pix.")
+  end
+end
