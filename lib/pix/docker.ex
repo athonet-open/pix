@@ -222,7 +222,7 @@ defmodule Pix.Docker do
             Pix.Report.internal("buildx plugin version #{version})\n\n")
         end
 
-      {err, _} ->
+      {:error, err} ->
         raise Pix.Error, "Cannot run docker\n\n#{err}\n"
     end
   end
