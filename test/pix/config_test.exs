@@ -83,7 +83,7 @@ defmodule Pix.ConfigTest do
     assert message == ~s(Unknown pipeline "missing"\nAvailable pipelines ["app", "tools"]\n)
   end
 
-  test "uses a local path pipeline source with sub_dir, with the path as pipeline context" do
+  test "uses a local path pipeline source with a sub-directory, with the path as pipeline context" do
     move_pipeline_exs("pipelines/app/pipeline.exs")
     write_pix_exs(~s(%{pipelines: %{"app" => %{from: %{path: "pipelines", sub_dir: "app"}}}}))
 
@@ -94,7 +94,7 @@ defmodule Pix.ConfigTest do
     assert dockerfile(argv) =~ "FROM app.base AS app.build\n"
   end
 
-  test "uses a local path pipeline source without sub_dir, with the path as pipeline context" do
+  test "uses a local path pipeline source without a sub-directory, with the path as pipeline context" do
     move_pipeline_exs("pipelines/app/pipeline.exs")
     write_pix_exs(~s(%{pipelines: %{"app" => %{from: %{path: "pipelines/app"}}}}))
 
