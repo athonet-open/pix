@@ -303,14 +303,7 @@ defmodule Pix.Pipeline.SDK do
   def global_arg(%__MODULE__{} = pipeline, name, default_value \\ nil, opts \\ []) do
     opts = Keyword.validate!(opts, description: nil)
 
-    iargs =
-      if default_value == nil do
-        [to_string(name)]
-      else
-        ["#{name}=#{inspect(default_value)}"]
-      end
-
-    args = [{"ARG", [], iargs} | pipeline.args]
+    args = [{"ARG", [], arg_iargs(name, default_value)} | pipeline.args]
     args_ = Map.put(pipeline.args_, name, %{default: default_value, description: opts[:description]})
 
     %__MODULE__{pipeline | args: args, args_: args_}
@@ -327,14 +320,7 @@ defmodule Pix.Pipeline.SDK do
   def arg(%__MODULE__{} = pipeline, name, default_value \\ nil, opts \\ []) do
     opts = Keyword.validate!(opts, description: nil)
 
-    iargs =
-      if default_value == nil do
-        [to_string(name)]
-      else
-        ["#{name}=#{inspect(default_value)}"]
-      end
-
-    pipeline = append_instruction(pipeline, "ARG", [], iargs)
+    pipeline = append_instruction(pipeline, "ARG", [], arg_iargs(name, default_value))
 
     {_, pipeline} =
       get_and_update_in(
@@ -442,6 +428,10 @@ defmodule Pix.Pipeline.SDK do
     |> Enum.reject(&(&1 == ""))
     |> Enum.join("\n")
   end
+
+  @spec arg_iargs(String.t() | atom(), nil | String.t()) :: iargs()
+  defp arg_iargs(name, nil), do: [to_string(name)]
+  defp arg_iargs(name, default_value), do: ["#{name}=#{inspect(default_value)}"]
 
   @spec raise_no_stage :: no_return()
   defp raise_no_stage do

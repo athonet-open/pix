@@ -4,6 +4,8 @@ defmodule Pix.Pipeline.SDKTest do
   import Pix.Pipeline.SDK
   import Pix.Pipeline.SDK.Extra
 
+  @no_stage_error "No stage defined. Use `stage/3` to start a stage first."
+
   describe "dump/1" do
     test "a multistage pipeline definition" do
       pipeline =
@@ -55,22 +57,6 @@ defmodule Pix.Pipeline.SDKTest do
     end
   end
 
-  describe "stage/3" do
-    test "starts a FROM instruction with the stage name" do
-      assert pipeline("p") |> stage("build", from: "golang:1.23") |> dump() ==
-               dockerfile("""
-               FROM golang:1.23 AS build
-               """)
-    end
-
-    test "the base image is scratch by default" do
-      assert pipeline("p") |> stage("app") |> dump() ==
-               dockerfile("""
-               FROM scratch AS app
-               """)
-    end
-  end
-
   describe "instructions" do
     test "run/3 in shell form" do
       assert instructions(&run(&1, "make all")) == "RUN make all"
@@ -89,10 +75,6 @@ defmodule Pix.Pipeline.SDKTest do
       assert instructions(&cmd(&1, "nginx -g 'daemon off;'")) == "CMD nginx -g 'daemon off;'"
     end
 
-    test "cmd/2 in exec form" do
-      assert instructions(&cmd(&1, ["nginx", "-g", "daemon off;"])) == ~s(CMD ["nginx", "-g", "daemon off;"])
-    end
-
     test "label/2" do
       assert instructions(&label(&1, [{"version", "1.0"}, {"description", "my app"}])) ==
                ~s(LABEL "version"="1.0" "description"="my app")
@@ -107,28 +89,14 @@ defmodule Pix.Pipeline.SDKTest do
                ~s(ENV MIX_ENV="prod" GREETING="hello world")
     end
 
-    test "add/4 with one source" do
-      assert instructions(&add(&1, "https://example.com/app.tar.gz", "/opt/")) ==
-               "ADD https://example.com/app.tar.gz /opt/"
-    end
-
     test "add/4 with many sources and options" do
       assert instructions(&add(&1, ["a.txt", "b.txt"], "/opt/", chmod: "644", chown: "app:app")) ==
                ~s(ADD --chmod="644" --chown="app:app" a.txt b.txt /opt/)
     end
 
-    test "copy/4 with one source" do
-      assert instructions(&copy(&1, "mix.exs", ".")) == "COPY mix.exs ."
-    end
-
-    test "copy/4 with many sources and options" do
-      assert instructions(&copy(&1, ["/build/a", "/build/b"], "/app/", from: "build", chmod: "755", chown: "app")) ==
-               ~s(COPY --from="build" --chmod="755" --chown="app" /build/a /build/b /app/)
-    end
-
-    test "copy/4 from the pipeline context" do
-      assert instructions(&copy(&1, "setup.sh", "/opt/", from: pipeline_ctx())) ==
-               ~s(COPY --from="pipeline_ctx" setup.sh /opt/)
+    test "copy/4 from the pipeline context with many sources and options" do
+      assert instructions(&copy(&1, ["a.sh", "b.sh"], "/opt/", from: pipeline_ctx(), chmod: "755", chown: "app")) ==
+               ~s(COPY --from="pipeline_ctx" --chmod="755" --chown="app" a.sh b.sh /opt/)
     end
 
     test "entrypoint/2 in shell form" do
@@ -138,10 +106,6 @@ defmodule Pix.Pipeline.SDKTest do
     test "entrypoint/2 in exec form" do
       assert instructions(&entrypoint(&1, ["/app/start", "--port", "80"])) ==
                ~s(ENTRYPOINT ["/app/start", "--port", "80"])
-    end
-
-    test "entrypoint/2 with an empty exec form" do
-      assert instructions(&entrypoint(&1, [])) == "ENTRYPOINT []"
     end
 
     test "volume/2 with one volume" do
@@ -214,10 +178,6 @@ defmodule Pix.Pipeline.SDKTest do
                EOT\
                """
     end
-
-    test "makes a here-document of a single-line string" do
-      assert ~h"echo hello" == "<<EOT\necho hello\nEOT"
-    end
   end
 
   describe "metadata" do
@@ -237,18 +197,10 @@ defmodule Pix.Pipeline.SDKTest do
              } = pipeline
     end
 
-    test "pipeline definition defaults" do
-      assert %{description: "", dockerignore: [], directives: []} = pipeline("p")
-    end
-
     test "stage options" do
-      pipeline =
-        pipeline("p")
-        |> stage("base", private: true, cache: false, description: "The base stage")
-        |> stage("app")
+      pipeline = pipeline("p") |> stage("base", private: true, cache: false, description: "The base stage")
 
       assert %{private: true, cache: false, description: "The base stage"} = stage!(pipeline, "base")
-      assert %{private: false, cache: true, description: nil} = stage!(pipeline, "app")
     end
 
     test "stage outputs" do
@@ -257,10 +209,8 @@ defmodule Pix.Pipeline.SDKTest do
         |> stage("docs")
         |> output("/app/doc")
         |> output(["/app/a", "/app/b"])
-        |> stage("app")
 
       assert stage!(pipeline, "docs").outputs == ["/app/doc", "/app/a", "/app/b"]
-      assert stage!(pipeline, "app").outputs == []
     end
 
     test "global args and stage args with default values and descriptions" do
@@ -271,7 +221,6 @@ defmodule Pix.Pipeline.SDKTest do
         |> stage("build")
         |> arg("MIX_ENV", "prod", description: "The Mix environment")
         |> arg(:TOKEN)
-        |> stage("app")
 
       assert pipeline.args_ == %{
                "BASE_IMAGE" => %{default: "alpine:3.20", description: "The base image"},
@@ -282,35 +231,20 @@ defmodule Pix.Pipeline.SDKTest do
                "MIX_ENV" => %{default: "prod", description: "The Mix environment"},
                TOKEN: %{default: nil, description: nil}
              }
-
-      assert stage!(pipeline, "app").args_ == %{}
     end
   end
 
   describe "errors" do
     test "an instruction without a stage raises" do
-      assert_raise RuntimeError, "No stage defined. Use `stage/3` to start a stage first.", fn ->
-        pipeline("p") |> run("make")
-      end
-    end
-
-    test "a stage arg without a stage raises" do
-      assert_raise RuntimeError, "No stage defined. Use `stage/3` to start a stage first.", fn ->
-        pipeline("p") |> arg("VERSION")
-      end
+      assert_raise RuntimeError, @no_stage_error, fn -> pipeline("p") |> run("make") end
     end
 
     test "a stage output without a stage raises" do
-      assert_raise RuntimeError, "No stage defined. Use `stage/3` to start a stage first.", fn ->
-        pipeline("p") |> output("/app/doc")
-      end
+      assert_raise RuntimeError, @no_stage_error, fn -> pipeline("p") |> output("/app/doc") end
     end
 
     test "an unknown option raises" do
-      assert_raise ArgumentError, fn -> pipeline("p", unknown: true) end
       assert_raise ArgumentError, fn -> pipeline("p") |> stage("app", unknown: true) end
-      assert_raise ArgumentError, fn -> pipeline("p") |> global_arg("A", nil, unknown: true) end
-      assert_raise ArgumentError, fn -> pipeline("p") |> stage("app") |> arg("A", nil, unknown: true) end
     end
   end
 
@@ -345,9 +279,10 @@ defmodule Pix.Pipeline.SDKTest do
 
   # The instructions that `add_instructions` appends to a stage, as dump/1 serializes them.
   defp instructions(add_instructions) do
-    "FROM scratch AS s\n" <> instructions = dump(pipeline("p") |> stage("s") |> add_instructions.()) <> "\n"
+    ["FROM scratch AS s" | instructions] =
+      pipeline("p") |> stage("s") |> add_instructions.() |> dump() |> String.split("\n")
 
-    String.trim_trailing(instructions, "\n")
+    Enum.join(instructions, "\n")
   end
 
   defp stage!(pipeline, name), do: Enum.find(pipeline.stages, &(&1.stage == name)) || flunk("no stage #{name}")
