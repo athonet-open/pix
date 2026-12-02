@@ -43,14 +43,9 @@ defmodule Pix.UpgradeCheck do
 
     case :httpc.request(:get, {endpoint_uri, headers}, [timeout: timeout], []) do
       {:ok, {{_, 200, _}, _headers, body}} ->
-        body = body |> IO.iodata_to_binary() |> Jason.decode!()
-
-        case body do
-          [%{"name" => "v" <> latest_tag}] ->
-            {:ok, latest_tag}
-
-          _ ->
-            {:error, "Failed to parse latest version from GitHub"}
+        case body |> IO.iodata_to_binary() |> Jason.decode() do
+          {:ok, [%{"name" => "v" <> latest_tag}]} -> {:ok, latest_tag}
+          _ -> {:error, "Failed to parse latest version from GitHub"}
         end
 
       {:ok, {{_, status, _}, _headers, _body}} ->
