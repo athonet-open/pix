@@ -37,12 +37,6 @@ defmodule Pix.Docker do
   @spec pix_buildx_builder(String.t()) :: String.t()
   def pix_buildx_builder(buildkit_version), do: "pix-buildkit-#{buildkit_version}-"
 
-  @spec version :: map()
-  def version do
-    {json, 0} = System.cmd("docker", ~w[version --format json])
-    Jason.decode!(json)
-  end
-
   @spec info :: {:ok, map()} | {:error, String.t()}
   def info do
     case System.cmd("docker", ~w[info --format json]) do
