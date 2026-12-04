@@ -31,8 +31,8 @@ defmodule Pix do
 
   # credo:disable-for-next-line Credo.Check.Refactor.CyclomaticComplexity
   def cli(argv) do
-    # The stdout of `spec` is the run spec only
-    if match?(["spec" | _], argv), do: Pix.Report.use_stderr()
+    # The stdout of `spec` and of `ls --format json` is their output only
+    if machine_output?(argv), do: Pix.Report.use_stderr()
 
     Pix.Report.info("pix v#{Application.fetch_env!(:pix, :version)}\n\n")
 
@@ -143,4 +143,13 @@ defmodule Pix do
 
     # coveralls-ignore-stop
   end
+
+  defp machine_output?(["spec" | _]), do: true
+
+  defp machine_output?(["ls" | argv]) do
+    {opts, _args, _invalid} = OptionParser.parse(argv, switches: [format: :string])
+    opts[:format] == "json"
+  end
+
+  defp machine_output?(_argv), do: false
 end

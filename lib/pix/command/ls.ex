@@ -1,7 +1,8 @@
 defmodule Pix.Command.Ls do
   @moduledoc false
 
-  @cli_args [verbose: :boolean, hidden: :boolean]
+  @cli_args [verbose: :boolean, hidden: :boolean, format: :string]
+  @formats ["text", "json"]
 
   @spec cmd(Pix.UserSettings.t(), Pix.Config.t(), OptionParser.argv()) :: :ok
   def cmd(user_settings, config, argv) do
@@ -9,6 +10,11 @@ defmodule Pix.Command.Ls do
     cli_opts = Keyword.merge(user_settings.command.ls.cli_opts, cli_opts)
     verbose? = Keyword.get(cli_opts, :verbose, false)
     hidden? = Keyword.get(cli_opts, :hidden, false)
+    format = Keyword.get(cli_opts, :format, "text")
+
+    if format not in @formats do
+      raise Pix.Error, "Unknown format #{inspect(format)}, available formats #{inspect(@formats)}\n"
+    end
 
     pipelines =
       case args do
@@ -22,9 +28,42 @@ defmodule Pix.Command.Ls do
           raise Pix.Error, "'ls' command accepts at most one pipeline but got #{inspect(args)}\n"
       end
 
-    display_pipelines(pipelines, verbose?, hidden?)
+    case format do
+      "text" -> display_pipelines(pipelines, verbose?, hidden?)
+      "json" -> IO.puts(Jason.encode!(%{pipelines: json_pipelines(pipelines)}, pretty: true))
+    end
 
     :ok
+  end
+
+  # The JSON format always has the details and every stage, private ones included.
+  defp json_pipelines(pipelines) do
+    for {pipeline_name, pipeline} <- Enum.sort_by(pipelines, &elem(&1, 0)) do
+      definition = Pix.Pipeline.build(pipeline)
+
+      %{
+        name: pipeline_name,
+        description: String.trim(definition.description),
+        default_args: pipeline.default_args,
+        default_targets: pipeline.default_targets,
+        args: json_args(definition.args_),
+        stages:
+          for stage <- definition.stages do
+            %{
+              name: stage.stage,
+              description: stage.description,
+              private: stage.private,
+              cache: stage.cache,
+              args: json_args(stage.args_),
+              outputs: stage.outputs
+            }
+          end
+      }
+    end
+  end
+
+  defp json_args(args) do
+    Map.new(visible_args(args), fn {name, arg} -> {name, %{default: arg.default, description: arg.description}} end)
   end
 
   defp display_pipelines(pipelines, verbose?, hidden?) do

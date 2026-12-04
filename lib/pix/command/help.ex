@@ -47,7 +47,7 @@ defmodule Pix.Command.Help do
 
   defp help_cmd("ls") do
     """
-    #{_cmd("pix ls")} [#{_opt("--verbose")}] [#{_opt("--hidden")}] [PIPELINE]
+    #{_cmd("pix ls")} [#{_opt("--verbose")}] [#{_opt("--hidden")}] [#{_opt("--format FORMAT")}] [PIPELINE]
 
       List the current project's pipelines.
 
@@ -57,6 +57,10 @@ defmodule Pix.Command.Help do
       FLAGS:
           #{_opt("--verbose")}           Show pipeline configuration details
           #{_opt("--hidden")}            Show also private stages
+
+      OPTIONS:
+          #{_opt("--format")}            Output format - "text", "json" (default "text").
+                              "json" always has the details and every stage, private ones included.
     """
   end
 

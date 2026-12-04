@@ -20,6 +20,17 @@ defmodule Pix.UpgradeCheckTest do
     assert output =~ "Run 'pix upgrade' to update"
   end
 
+  test "notifies on stderr when the report uses stderr" do
+    serve_github_tags(~s([{"name": "v999.0.0"}]))
+    Pix.Report.use_stderr()
+
+    task = Pix.UpgradeCheck.start()
+    await_task_exit(task)
+    stderr = capture_io(:stderr, fn -> assert capture_io(fn -> Pix.UpgradeCheck.maybe_notify(task) end) == "" end)
+
+    assert stderr =~ "Pix upgrade available"
+  end
+
   test "notifies nothing for the current version", %{version: version} do
     serve_github_tags(~s([{"name": "v#{version}"}]))
 
