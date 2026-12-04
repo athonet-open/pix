@@ -134,7 +134,7 @@ defmodule Pix2Pix.Pipeline do
     |> stage("pix.app", from: "docker.io/hexpm/elixir:#{@elixir_image_tag}", description: "Build Pix Docker image")
     |> run("""
       apt-get update \
-        && apt-get install -y --no-install-recommends ca-certificates curl git openssh-client \
+        && apt-get install -y --no-install-recommends ca-certificates curl git jq openssh-client sshpass zip \
         && rm -rf /var/lib/apt/lists/*
     """)
     |> copy("/usr/local/bin/docker", "/usr/local/bin/docker", from: "docker.io/library/docker:#{@docker_version}-cli")
