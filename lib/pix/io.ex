@@ -235,7 +235,7 @@ defmodule Pix.IO do
         ["│", box_pad(line, " ", box_width), "│", "\n"]
       end)
 
-    IO.write(
+    Pix.Report.info(
       IO.ANSI.format([
         ["\n", :yellow],
         ["╭", header_rule, "╮", "\n"],

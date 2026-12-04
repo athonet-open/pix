@@ -55,6 +55,39 @@ defmodule Pix.Command.LsTest do
     refute stdout =~ "📦 app\n"
   end
 
+  test "prints the pipelines, their details and every stage in the JSON format" do
+    assert {:ok, stdout, stderr} = pix(["ls", "--format", "json"])
+    assert %{"pipelines" => [app, tools]} = Jason.decode!(stdout)
+    assert stderr =~ "pix v"
+
+    assert %{
+             "name" => "app",
+             "default_args" => %{"GREETING" => "hello"},
+             "default_targets" => ["app.test"],
+             "args" => %{"LOG_LEVEL" => %{"default" => "info", "description" => "Log level of the build"}}
+           } = app
+
+    stages = Map.new(app["stages"], &{&1["name"], &1})
+
+    assert %{"private" => true} = stages["app.base"]
+
+    assert stages["app.test"] == %{
+             "name" => "app.test",
+             "description" => "Test the app",
+             "private" => false,
+             "cache" => false,
+             "args" => %{"REPORT_FORMAT" => %{"default" => "junit", "description" => "Format of the test report"}},
+             "outputs" => ["/report.xml"]
+           }
+
+    assert %{"name" => "tools", "default_targets" => []} = tools
+  end
+
+  test "fails with an unknown format" do
+    assert {%Pix.Error{message: message}, _stdout, _stderr} = pix(["ls", "--format", "yaml"])
+    assert message == ~s(Unknown format "yaml", available formats ["text", "json"]\n)
+  end
+
   test "fails for an unknown pipeline or more than one pipeline" do
     assert {%Pix.Error{message: message}, _stdout, _stderr} = pix(["ls", "missing"])
     assert message == ~s(Unknown pipeline "missing"\nAvailable pipelines ["app", "tools"]\n)

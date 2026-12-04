@@ -82,6 +82,7 @@ complete -c pix -n "__fish_use_subcommand" -a "help" -d "Help"
 complete -c pix -n "__fish_seen_subcommand_from ls" -a "(__pix_get_pipelines)" -d "Pipeline"
 complete -c pix -n "__fish_seen_subcommand_from ls" -l "verbose" -d "Show pipeline configuration details"
 complete -c pix -n "__fish_seen_subcommand_from ls" -l "hidden" -d "Show also private stages"
+complete -c pix -n "__fish_seen_subcommand_from ls" -l "format" -rf -d "Output format" -a "text json"
 
 # graph command options
 complete -c pix -n "__fish_seen_subcommand_from graph" -a "(__pix_get_pipelines)" -d "Pipeline"
