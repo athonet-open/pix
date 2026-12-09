@@ -32,7 +32,7 @@ defmodule Pix.Config do
   @typedoc "Raw pipeline as declared in `.pix.exs` before resolution."
   @type pix_exs_pipeline() :: %{
           :from => path_source() | git_source(),
-          optional(:default_args) => args(),
+          optional(:default_args) => %{String.t() => String.t() | number() | boolean()},
           optional(:default_targets) => [String.t()]
         }
 
@@ -145,7 +145,8 @@ defmodule Pix.Config do
         {pipeline_name,
          %{
            source: pipeline.from,
-           default_args: Map.get(pipeline, :default_args, %{}),
+           default_args:
+             Map.new(Map.get(pipeline, :default_args, %{}), fn {name, value} -> {name, to_string(value)} end),
            default_targets: Map.get(pipeline, :default_targets, []),
            context_dir: context_dir,
            definition_mod: definition_mod

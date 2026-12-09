@@ -14,7 +14,7 @@ defmodule Pix.ConfigTest do
     %{
       pipelines: %{
         :atom_name => %{from: %{path: "."}},
-        "bad_args" => %{from: %{path: "."}, default_args: %{"A" => 1}, default_targets: "app.test"},
+        "bad_args" => %{from: %{path: "."}, default_args: %{"A" => [1]}, default_targets: "app.test"},
         "bad_git" => %{from: %{git: 1, sub_dir: "ci", branch: "main"}},
         "bad_from" => %{from: "."},
         "no_from" => %{default_targets: []},
@@ -32,7 +32,7 @@ defmodule Pix.ConfigTest do
              Invalid project manifest .pix.exs:
                - project: unknown key :version
                - pipeline name :atom_name must be a string
-               - pipeline "bad_args": :default_args must be a map of strings to strings
+               - pipeline "bad_args": :default_args must be a map of strings to strings, numbers or booleans
                - pipeline "bad_args": :default_targets must be a list of strings
                - pipeline "bad_from": :from must be a map with either :path or :git
                - pipeline "bad_git" from: missing required key :ref
@@ -49,6 +49,13 @@ defmodule Pix.ConfigTest do
 
     assert message ==
              "Invalid project manifest .pix.exs:\n  - project/0 must return a map with a :pipelines map\n"
+  end
+
+  test "takes the number and boolean default args as strings" do
+    write_pix_exs(~s(%{pipelines: %{"app" => %{from: %{path: "."}, default_args: %{"CT" => true, "JOBS" => 4}}}}))
+
+    assert {:ok, stdout, _stderr} = pix(["ls", "--format", "json"])
+    assert %{"pipelines" => [%{"default_args" => %{"CT" => "true", "JOBS" => "4"}}]} = Jason.decode!(stdout)
   end
 
   test "fails with the compile error of .pix.exs" do

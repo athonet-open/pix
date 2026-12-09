@@ -76,12 +76,14 @@ defmodule Pix.Project do
 
   ### Pipeline Arguments
 
-  `default_args` is optional. It sets the default build arguments of the pipeline:
+  `default_args` is optional. It sets the default build arguments of the pipeline.
+  A value is a string, a number or a boolean; Pix passes it as a string:
 
   ```elixir
   default_args: %{
     "AWS_REGION" => "eu-west-1",
-    "ANOTHER_ARG" => "value"
+    "RETRIES" => 3,
+    "VERBOSE" => true
   }
   ```
 
