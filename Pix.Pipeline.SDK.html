@@ -1017,7 +1017,27 @@ source, or the checkout of a git source. It does not include <code class="inline
 
       </div>
 
-<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#run"><code class="inline">RUN</code></a> instruction.</p><p>For <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#here-documents">Here-documents</a> string see <a href="#sigil_h/2"><code class="inline">sigil_h/2</code></a>.</p>
+<p>Adds a <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#run"><code class="inline">RUN</code></a> instruction.</p><p>For <a rel="nofollow" href="https://docs.docker.com/reference/dockerfile/#here-documents">Here-documents</a> string see <a href="#sigil_h/2"><code class="inline">sigil_h/2</code></a>.</p><p>The options are the flags of the <code class="inline">RUN</code> instruction (e.g. <code class="inline">mount: &quot;type=cache,target=/root/.cache&quot;</code>), and:</p><ul><li><code class="inline">docker</code> - optional (default <code class="inline">false</code>), when <code class="inline">true</code> the command has access to the Docker daemon
+that runs the build, see &quot;Docker access&quot; below.</li></ul><h2 id="run/3-docker-access" class="section-heading"><a href="#run/3-docker-access" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Docker access</span></h2><p>A <code class="inline">RUN</code> with <code class="inline">docker: true</code> gets the address of the Docker API in <code class="inline">DOCKER_HOST</code>: the Docker CLI
+and the Docker client libraries in the command use the Docker daemon of the host. The command can
+start containers next to the build, for example the services that its tests need.</p><pre><code class="makeup elixir" translate="no"><span class="n">run</span><span class="p" data-group-id="group-1">(</span><span class="s">&quot;make integration-test&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">docker</span><span class="p">:</span><span class="w"> </span><span class="no">true</span><span class="p" data-group-id="group-1">)</span></code></pre><p>When a stage that <code class="inline">pix run</code> builds, or that <code class="inline">pix shell</code> builds for the shell image, has such a
+<code class="inline">RUN</code>, pix starts a proxy container on the <code class="inline">bridge</code> network of the Docker daemon, which forwards
+the Docker API to the Docker socket of the host. The proxy lives as long as the builds of
+<code class="inline">pix run</code>, or the build of the shell image. A command that builds no such stage starts nothing.</p><p><code class="inline">DOCKER_HOST</code> reaches the command as a build secret
+(<code class="inline">--mount=type=secret,id=pix_docker_access,env=DOCKER_HOST</code>), and so does <code class="inline">PIX_DOCKER_GATEWAY</code>
+(<code class="inline">--mount=type=secret,id=pix_docker_gateway,env=PIX_DOCKER_GATEWAY</code>), the IP of the gateway of the
+<code class="inline">bridge</code> network. Neither is part of the build cache key, so the <code class="inline">RUN</code> is cached as usual.</p><p>A container that the command starts is not part of the build: the command removes it when it no
+longer needs it. When the build stops the command before that (a failure of the build, Ctrl-C),
+the container stays, unless a Docker client library of the command removes the containers of a
+process that ends (for example with a reaper container).</p><p>The daemon is the one of the host: a path in a bind mount of such a container is a path of the
+host, not of the build. The command reaches the container by its IP on the <code class="inline">bridge</code> network, or by
+a port that the container publishes on the host, at <code class="inline">PIX_DOCKER_GATEWAY</code>: not at the host of
+<code class="inline">DOCKER_HOST</code>, the proxy, which publishes no port. A firewall of the host can block the gateway.</p><p>Docker access needs:</p><ul><li>a builder with the <code class="inline">docker</code> driver, or with the <code class="inline">docker-container</code> driver on the Docker daemon
+of the host;</li><li>a BuildKit whose Dockerfile frontend is 1.10 or later (secret mounts with <code class="inline">env=</code>).</li></ul><p>The command gets the whole Docker API, which is root access to the host. <code class="inline">docker: true</code> gives the
+address of the proxy, it does not restrict who connects: the proxy has no authentication, and
+while it lives, every <code class="inline">RUN</code> of every build on the Docker daemon (the other stages of the pipeline
+included) and every container on the <code class="inline">bridge</code> network can reach it. Use Docker access only when
+all of them are trusted.</p>
   </section>
 </section>
 <section class="detail" id="shell/2">

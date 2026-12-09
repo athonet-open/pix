@@ -109,7 +109,8 @@ pix
 Stages carry their own instructions, build arguments, and declared output artifacts.</p><p>Key properties:</p><ul><li><code class="inline">:private</code> — when <code class="inline">true</code> the stage is an internal build dependency and won't
 appear as a selectable target in <code class="inline">pix run</code> or <code class="inline">pix ls</code>.</li><li><code class="inline">:cache</code> — when <code class="inline">false</code> the stage is rebuilt from scratch on every run
 (equivalent to <code class="inline">--no-cache-filter</code>).</li><li><code class="inline">:outputs</code> — file paths declared via <a href="Pix.Pipeline.SDK.html#output/2"><code class="inline">Pix.Pipeline.SDK.output/2</code></a> that are
-exported when running with <code class="inline">--output</code>.</li></ul>
+exported when running with <code class="inline">--output</code>.</li><li><code class="inline">:docker_access</code> — <code class="inline">true</code> when a <code class="inline">RUN</code> of the stage has Docker access
+(<code class="inline">docker: true</code> in <a href="Pix.Pipeline.SDK.html#run/3"><code class="inline">Pix.Pipeline.SDK.run/3</code></a>).</li></ul>
     </section>
 
 </div>
@@ -171,6 +172,7 @@ exported when running with <code class="inline">--output</code>.</li></ul>
   args_: <a href="Pix.Pipeline.SDK.html#t:args/0">Pix.Pipeline.SDK.args</a>(),
   cache: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>(),
   description: nil | <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
+  docker_access: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>(),
   instructions: [<a href="Pix.Pipeline.SDK.html#t:instruction/0">Pix.Pipeline.SDK.instruction</a>()],
   outputs: [<a href="https://elixir.hexdocs.pm/Path.html#t:t/0">Path.t</a>()],
   private: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>(),
