@@ -91,17 +91,57 @@ defmodule Pix.Pipeline do
     dockerfile_path = write_pipeline_files(run_spec.dockerfile, definition.dockerignore)
 
     build_opts = run_build_options(cli_opts, definition, pipeline_target, run_spec, pipeline.context_dir)
-    execute_run_build(build_opts, dockerfile_path, cli_opts, targets)
+
+    with_docker_access(definition, targets, fn access_opts, envs ->
+      execute_run(build_opts ++ access_opts, envs, dockerfile_path, cli_opts, targets)
+    end)
+  end
+
+  # Calls `fun` with the build options and the environment of the builds of `targets`: with the Docker
+  # access proxy when a stage that they build has Docker access.
+  @spec with_docker_access(Pix.Pipeline.SDK.t(), [String.t()], (Pix.Docker.opts(), Pix.Docker.envs() -> :ok)) :: :ok
+  defp with_docker_access(definition, targets, fun) do
+    case docker_access_stages(definition, targets) do
+      [] -> fun.([], [])
+      stages -> Pix.DockerAccess.with_proxy(stages, fun)
+    end
+  end
+
+  @spec execute_run(Pix.Docker.opts(), Pix.Docker.envs(), Path.t(), run_cli_opts(), [String.t()]) :: :ok
+  defp execute_run(build_opts, envs, dockerfile_path, cli_opts, targets) do
+    execute_run_build(build_opts, envs, dockerfile_path, cli_opts, targets)
 
     if Keyword.has_key?(cli_opts, :save) do
-      execute_save(build_opts, dockerfile_path, cli_opts)
+      execute_save(build_opts, envs, dockerfile_path, cli_opts)
     end
 
     if Keyword.has_key?(cli_opts, :tag) do
-      execute_tag(build_opts, dockerfile_path, cli_opts)
+      execute_tag(build_opts, envs, dockerfile_path, cli_opts)
     end
 
     :ok
+  end
+
+  # The stages with Docker access that the build of `targets` runs: the targets and the stages they depend on.
+  @spec docker_access_stages(Pix.Pipeline.SDK.t(), [String.t()]) :: [String.t()]
+  defp docker_access_stages(definition, targets) do
+    parents =
+      definition |> Pix.Pipeline.Graph.get() |> Pix.Pipeline.Graph.edges() |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
+
+    built = ancestors(targets, parents, MapSet.new())
+
+    for %{stage: stage, docker_access: true} <- Enum.reverse(definition.stages), stage in built, do: stage
+  end
+
+  @spec ancestors([String.t()], %{String.t() => [String.t()]}, MapSet.t(String.t())) :: MapSet.t(String.t())
+  defp ancestors([], _parents, seen), do: seen
+
+  defp ancestors([node | rest], parents, seen) do
+    if node in seen do
+      ancestors(rest, parents, seen)
+    else
+      ancestors(Map.get(parents, node, []) ++ rest, parents, MapSet.put(seen, node))
+    end
   end
 
   @spec prepare_run(Pix.Config.pipeline(), run_cli_opts()) :: %{
@@ -181,7 +221,9 @@ defmodule Pix.Pipeline do
         dockerfile_path
       )
 
-    execute_shell_build(build_opts, shell_target, cli_opts)
+    with_docker_access(definition, [shell_target], fn access_opts, envs ->
+      execute_shell_build(build_opts ++ access_opts, envs, shell_target, cli_opts)
+    end)
 
     # Enter the shell
     enter_shell(shell_docker_image, shell_target, source, cli_opts, cmd_args)
@@ -320,14 +362,14 @@ defmodule Pix.Pipeline do
   @spec add_run_secret_options(Pix.Docker.opts(), run_cli_opts()) :: Pix.Docker.opts()
   defp add_run_secret_options(opts, secret_opts), do: opts ++ secret_opts
 
-  @spec execute_run_build(Pix.Docker.opts(), Path.t(), run_cli_opts(), [String.t()]) :: :ok
-  defp execute_run_build(build_opts, dockerfile_path, cli_opts, targets) do
+  @spec execute_run_build(Pix.Docker.opts(), Pix.Docker.envs(), Path.t(), run_cli_opts(), [String.t()]) :: :ok
+  defp execute_run_build(build_opts, envs, dockerfile_path, cli_opts, targets) do
     Pix.Report.info("\nRunning pipeline (targets: #{inspect(targets)})\n\n")
 
     build_opts = build_opts ++ [file: dockerfile_path]
     ssh_opts = Keyword.get_values(cli_opts, :ssh)
 
-    Pix.Docker.build(ssh_opts, build_opts, ".") |> raise_on_error()
+    Pix.Docker.build(ssh_opts, build_opts, ".", envs) |> raise_on_error()
 
     if cli_opts[:output] do
       Pix.Report.info("\nExported pipeline outputs to #{output_dir()}:\n")
@@ -337,8 +379,8 @@ defmodule Pix.Pipeline do
     :ok
   end
 
-  @spec execute_tag(Pix.Docker.opts(), Path.t(), run_cli_opts()) :: :ok
-  defp execute_tag(build_opts, dockerfile_path, cli_opts) do
+  @spec execute_tag(Pix.Docker.opts(), Pix.Docker.envs(), Path.t(), run_cli_opts()) :: :ok
+  defp execute_tag(build_opts, envs, dockerfile_path, cli_opts) do
     Pix.Report.info("\nTagging pipeline target #{inspect(cli_opts[:target])} as #{inspect(cli_opts[:tag])}\n\n")
 
     build_opts = Enum.reject(build_opts, &run_only_option?/1)
@@ -347,7 +389,7 @@ defmodule Pix.Pipeline do
 
     ssh_opts = Keyword.get_values(cli_opts, :ssh)
 
-    Pix.Docker.build(ssh_opts, build_opts, ".") |> raise_on_error()
+    Pix.Docker.build(ssh_opts, build_opts, ".", envs) |> raise_on_error()
 
     :ok
   end
@@ -357,8 +399,8 @@ defmodule Pix.Pipeline do
   defp run_only_option?(opt),
     do: match?(:no_cache, opt) or match?({:no_cache_filter, _}, opt) or match?({:target, _}, opt)
 
-  @spec execute_save(Pix.Docker.opts(), Path.t(), run_cli_opts()) :: :ok
-  defp execute_save(build_opts, dockerfile_path, cli_opts) do
+  @spec execute_save(Pix.Docker.opts(), Pix.Docker.envs(), Path.t(), run_cli_opts()) :: :ok
+  defp execute_save(build_opts, envs, dockerfile_path, cli_opts) do
     save_path = Path.expand(cli_opts[:save])
 
     {dest_path, compress?} =
@@ -385,7 +427,7 @@ defmodule Pix.Pipeline do
 
     ssh_opts = Keyword.get_values(cli_opts, :ssh)
 
-    Pix.Docker.build(ssh_opts, build_opts, ".") |> raise_on_error()
+    Pix.Docker.build(ssh_opts, build_opts, ".", envs) |> raise_on_error()
 
     if compress? do
       Pix.Report.info("\nCompressing #{dest_path} ...\n")
@@ -467,13 +509,13 @@ defmodule Pix.Pipeline do
     base_opts ++ tty_opts ++ host_opts ++ pipeline_envs(shell_target, source)
   end
 
-  @spec execute_shell_build(Pix.Docker.opts(), String.t(), shell_cli_opts()) :: :ok
-  defp execute_shell_build(build_opts, shell_target, cli_opts) do
+  @spec execute_shell_build(Pix.Docker.opts(), Pix.Docker.envs(), String.t(), shell_cli_opts()) :: :ok
+  defp execute_shell_build(build_opts, envs, shell_target, cli_opts) do
     Pix.Report.info("\nBuilding pipeline (target=#{shell_target})\n\n")
 
     ssh_opts = Keyword.get_values(cli_opts, :ssh)
 
-    Pix.Docker.build(ssh_opts, build_opts, ".")
+    Pix.Docker.build(ssh_opts, build_opts, ".", envs)
     |> raise_on_error()
 
     :ok

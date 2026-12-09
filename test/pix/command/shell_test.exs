@@ -127,4 +127,33 @@ defmodule Pix.Command.ShellTest do
   test "fails without a pipeline" do
     assert {%Pix.Error{message: "'shell' command requires a pipeline\n"}, _stdout, _stderr} = pix(["shell"])
   end
+
+  describe "Docker access" do
+    @describetag fixture: "docker_access"
+
+    test "builds the shell image with the proxy, and removes the proxy before the shell starts" do
+      assert {:ok, _stdout, _stderr} = pix(["shell", "svc"])
+
+      assert [build_argv] = docker_build_calls()
+      assert option_values(build_argv, "--secret") == ["id=pix_docker_access,env=PIX_DOCKER_ACCESS_HOST"]
+      assert docker_build_secrets() == ["pix_docker_access=tcp://172.17.0.9:2375"]
+
+      assert [proxy_argv, shell_argv] = docker_run_calls()
+      [proxy_name] = option_values(proxy_argv, "--name")
+      assert List.last(shell_argv) == "pix/project/svc/shell"
+
+      calls = docker_calls()
+      remove_index = Enum.find_index(calls, &(&1 == ["rm", "--force", proxy_name]))
+      shell_index = Enum.find_index(calls, &(&1 == ["run" | shell_argv]))
+      assert remove_index < shell_index
+    end
+
+    test "builds the shell image without the proxy from a target without Docker access" do
+      assert {:ok, _stdout, _stderr} = pix(["shell", "--target", "svc.lint", "svc"])
+
+      assert [build_argv] = docker_build_calls()
+      assert option_values(build_argv, "--secret") == []
+      assert [_shell_argv] = docker_run_calls()
+    end
+  end
 end

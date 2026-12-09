@@ -54,6 +54,7 @@ defmodule Pix.Command.Ls do
               description: stage.description,
               private: stage.private,
               cache: stage.cache,
+              docker_access: stage.docker_access,
               args: json_args(stage.args_),
               outputs: stage.outputs
             }
@@ -131,7 +132,8 @@ defmodule Pix.Command.Ls do
          outputs: outputs,
          description: description,
          private: private,
-         cache: cache
+         cache: cache,
+         docker_access: docker_access
        }) do
     stage_format = if private, do: [:faint, :green], else: [:green]
     IO.puts("   ▶️ #{IO.ANSI.format(stage_format ++ [name])}")
@@ -139,6 +141,7 @@ defmodule Pix.Command.Ls do
     if description, do: IO.puts("      • Description: #{IO.ANSI.format([:faint, description])}")
     if private, do: IO.puts("      • Private: true")
     if not cache, do: IO.puts("      • Cache: #{IO.ANSI.format([:faint, "Disabled"])}")
+    if docker_access, do: IO.puts("      • Docker access: true")
 
     args = visible_args(args)
 

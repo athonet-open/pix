@@ -159,9 +159,11 @@ $ pix run pix --target pix.test
 ## Security
 
 - Only import remote pipelines from verified, trusted sources
+- While a build with Docker access runs, every `RUN` on the Docker daemon can reach the Docker API of
+  the host, which is root access to the host: see "Docker access" in `Pix.Pipeline.SDK.run/3`
 
 ## Current limitations
 
-- Service containers are not currently supported (e.g., sidecar containers for integration testing)
-
-Workaround: Use Docker Compose to define and manage test environments.
+- Pix does not manage service containers (e.g., sidecar containers for integration testing).
+  A `RUN` with Docker access starts and removes them itself, with the Docker CLI or a Docker client
+  library: see "Docker access" in `Pix.Pipeline.SDK.run/3`.

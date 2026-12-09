@@ -57,6 +57,8 @@ defmodule Pix.CommandCase do
     for {name, _} <- env, String.starts_with?(name, "PIX_"), do: System.delete_env(name)
     System.delete_env("FAKE_DOCKER_EXIT_STATUS")
     System.delete_env("FAKE_DOCKER_RUN_EXIT_STATUS")
+    System.delete_env("FAKE_DOCKER_PROXY_EXIT_STATUS")
+    System.delete_env("FAKE_DOCKER_BUILDX_DRIVER")
     System.delete_env("FAKE_DOCKER_MODE")
     System.delete_env("FAKE_MIX_EXIT_STATUS")
 
@@ -117,12 +119,26 @@ defmodule Pix.CommandCase do
 
   @doc """
   Sets the exit status of the fake `docker buildx build` and `docker run` calls (`:all`),
-  or of the fake `docker run` calls only (`:run`).
+  of the fake `docker run` calls only (`:run`), or of the fake Docker access proxy, which then exits at once (`:proxy`).
   """
-  @spec set_docker_exit_status(non_neg_integer(), :all | :run) :: :ok
+  @spec set_docker_exit_status(non_neg_integer(), :all | :run | :proxy) :: :ok
   def set_docker_exit_status(status, command \\ :all)
   def set_docker_exit_status(status, :all), do: System.put_env("FAKE_DOCKER_EXIT_STATUS", to_string(status))
   def set_docker_exit_status(status, :run), do: System.put_env("FAKE_DOCKER_RUN_EXIT_STATUS", to_string(status))
+  def set_docker_exit_status(status, :proxy), do: System.put_env("FAKE_DOCKER_PROXY_EXIT_STATUS", to_string(status))
+
+  @doc "Sets the driver that the fake `docker buildx inspect` reports."
+  @spec set_buildx_driver(String.t()) :: :ok
+  def set_buildx_driver(driver), do: System.put_env("FAKE_DOCKER_BUILDX_DRIVER", driver)
+
+  @doc "Returns the `<id>=<value>` of each secret that the fake `docker buildx build` calls got, in call order."
+  @spec docker_build_secrets() :: [String.t()]
+  def docker_build_secrets do
+    case File.read(System.fetch_env!("FAKE_DOCKER_LOG") <> ".secrets") do
+      {:ok, secrets} -> String.split(secrets, "\n", trim: true)
+      {:error, :enoent} -> []
+    end
+  end
 
   @doc """
   Sets the docker installation that the fake `docker` simulates:

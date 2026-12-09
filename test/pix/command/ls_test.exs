@@ -76,11 +76,26 @@ defmodule Pix.Command.LsTest do
              "description" => "Test the app",
              "private" => false,
              "cache" => false,
+             "docker_access" => false,
              "args" => %{"REPORT_FORMAT" => %{"default" => "junit", "description" => "Format of the test report"}},
              "outputs" => ["/report.xml"]
            }
 
     assert %{"name" => "tools", "default_targets" => []} = tools
+  end
+
+  @tag fixture: "docker_access"
+  test "shows the stages with Docker access" do
+    assert {:ok, stdout, _stderr} = pix(["ls", "--verbose", "--hidden"])
+
+    assert stdout =~ "▶️ svc.services\n      • Private: true\n      • Docker access: true\n\n"
+    assert stdout =~ "▶️ svc.test\n      • Description: Test with services\n\n"
+
+    assert {:ok, stdout, _stderr} = pix(["ls", "--format", "json"])
+    assert %{"pipelines" => [%{"stages" => stages}]} = Jason.decode!(stdout)
+
+    assert Map.new(stages, &{&1["name"], &1["docker_access"]}) ==
+             %{"svc.services" => true, "svc.test" => false, "svc.lint" => false, "svc.report" => false}
   end
 
   test "fails with an unknown format" do

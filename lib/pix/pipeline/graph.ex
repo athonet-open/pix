@@ -10,31 +10,28 @@ defmodule Pix.Pipeline.Graph do
     stage_nodes = for stage <- definition.stages, do: stage.stage
 
     stage_deps_edges =
-      for stage <- definition.stages, instruction <- stage.instructions, uniq: true do
-        case instruction do
-          {"FROM", _from_opts, [from_arg]} ->
-            [depends_from | _] = from_arg |> String.split(" ")
-            {depends_from, stage.stage}
-
-          {"COPY", copy_opts, _copy_args} ->
-            pipeline_ctx = Pix.Pipeline.SDK.pipeline_ctx()
-
-            # credo:disable-for-next-line Credo.Check.Refactor.Nesting
-            case copy_opts[:from] do
-              nil -> nil
-              ^pipeline_ctx -> nil
-              depends_from -> {depends_from, stage.stage}
-            end
-
-          _ ->
-            nil
-        end
-      end
-
-    stage_deps_edges = Enum.reject(stage_deps_edges, &is_nil/1)
+      for stage <- definition.stages,
+          instruction <- stage.instructions,
+          depends_from <- instruction_deps(instruction),
+          depends_from != Pix.Pipeline.SDK.pipeline_ctx(),
+          uniq: true,
+          do: {depends_from, stage.stage}
 
     stage_nodes ++ stage_deps_edges
   end
+
+  # The stages and images that an instruction reads: `FROM`, `COPY --from` and the `from=` of `RUN --mount`.
+  @spec instruction_deps(Pix.Pipeline.SDK.instruction()) :: [gnode()]
+  defp instruction_deps({"FROM", _opts, [from_arg]}), do: [from_arg |> String.split(" ") |> hd()]
+  defp instruction_deps({"COPY", opts, _args}), do: List.wrap(opts[:from])
+
+  defp instruction_deps({"RUN", opts, _args}) do
+    for {:mount, mount} <- opts,
+        "from=" <> depends_from <- String.split(mount, ","),
+        do: depends_from
+  end
+
+  defp instruction_deps(_instruction), do: []
 
   @spec roots(t()) :: [gnode()]
   def roots(dag) do

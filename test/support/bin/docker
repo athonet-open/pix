@@ -6,6 +6,12 @@
 # `buildx build`, `buildx debug` and `run` exit with $FAKE_DOCKER_EXIT_STATUS (default 0).
 # `run` exits with $FAKE_DOCKER_RUN_EXIT_STATUS when it is set.
 # `buildx debug` requires BUILDX_EXPERIMENTAL=1.
+# `buildx build` and `buildx debug` append `<id>=<value>` of each `--secret id=<id>,env=<var>`
+# to $FAKE_DOCKER_LOG.secrets.
+# `buildx inspect` reports the driver $FAKE_DOCKER_BUILDX_DRIVER (default docker).
+# `run --interactive` with a `pix.docker-access` label is the Docker access proxy: it runs until its stdin
+# closes, or exits at once with $FAKE_DOCKER_PROXY_EXIT_STATUS when it is set. The first `inspect` finds
+# no container, the next ones report the proxy running.
 # $FAKE_DOCKER_MODE selects a docker installation:
 #   no_docker         `info` fails;
 #   no_buildx         `info` reports no buildx plugin;
@@ -13,6 +19,26 @@
 
 printf '%s\x1f' "$@" >>"$FAKE_DOCKER_LOG"
 printf '\x1e' >>"$FAKE_DOCKER_LOG"
+
+log_secrets() {
+    local prev="" arg id var
+    for arg in "$@"; do
+        if [[ "$prev" == "--secret" && "$arg" == id=*,env=* ]]; then
+            id="${arg%%,*}"
+            var="${arg##*,env=}"
+            printf '%s=%s\n' "${id#id=}" "$(printenv "$var")" >>"$FAKE_DOCKER_LOG.secrets"
+        fi
+        prev="$arg"
+    done
+}
+
+if [[ "$1 $2" == "run --interactive" && " $* " == *" --label pix.docker-access="* ]]; then
+    if [[ -n "$FAKE_DOCKER_PROXY_EXIT_STATUS" ]]; then
+        exit "$FAKE_DOCKER_PROXY_EXIT_STATUS"
+    fi
+    cat >/dev/null
+    exit 0
+fi
 
 case "$1 $2" in
 "version "*)
@@ -34,16 +60,31 @@ case "$1 $2" in
     echo '{"Name":"fake-docker","OSType":"linux","Architecture":"x86_64","ServerVersion":"99.0.0","ExperimentalBuild":false,"ClientInfo":{"Version":"99.0.0","Context":"fake-context","Plugins":'"$plugins"'}}'
     ;;
 "buildx inspect")
-    if [[ "$FAKE_DOCKER_MODE" == existing_builder || -e "$FAKE_DOCKER_LOG.builder" ]]; then
-        exit 0
+    if [[ "$3" != "--builder" ]]; then
+        printf 'Name:          default\nDriver:        %s\n' "${FAKE_DOCKER_BUILDX_DRIVER:-docker}"
+    elif [[ "$FAKE_DOCKER_MODE" == existing_builder || -e "$FAKE_DOCKER_LOG.builder" ]]; then
+        printf 'Name:          %s\nDriver:        %s\n' "$4" "${FAKE_DOCKER_BUILDX_DRIVER:-docker}"
     else
+        echo "ERROR: no builder \"$4\" found"
         exit 1
     fi
+    ;;
+"inspect "*)
+    if [[ -e "$FAKE_DOCKER_LOG.inspected" ]]; then
+        echo "true 172.17.0.9"
+    else
+        : >"$FAKE_DOCKER_LOG.inspected"
+        echo "Error: No such object: ${*: -1}"
+        exit 1
+    fi
+    ;;
+"rm "*)
     ;;
 "buildx create")
     : >"$FAKE_DOCKER_LOG.builder"
     ;;
 "buildx debug")
+    log_secrets "$@"
     if [[ "$BUILDX_EXPERIMENTAL" != 1 ]]; then
         echo "fake docker: buildx debug requires BUILDX_EXPERIMENTAL=1" >&2
         exit 1
@@ -51,6 +92,7 @@ case "$1 $2" in
     exit "${FAKE_DOCKER_EXIT_STATUS:-0}"
     ;;
 "buildx build" | "run "*)
+    log_secrets "$@"
     prev=""
     for arg in "$@"; do
         if [[ "$prev" == "--output" && "$arg" == type=local,dest=* ]]; then

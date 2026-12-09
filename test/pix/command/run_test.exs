@@ -195,4 +195,132 @@ defmodule Pix.Command.RunTest do
     assert option_values(argv, "--target") == ["app.pipeline"]
     assert docker_build_calls() == []
   end
+
+  describe "Docker access" do
+    @describetag fixture: "docker_access"
+
+    @docker_access_secret "pix_docker_access=tcp://172.17.0.9:2375"
+
+    test "starts the proxy for a target that depends on a stage with Docker access, waits until it runs, and removes it" do
+      assert {:ok, stdout, _stderr} = pix(["run", "svc"])
+
+      assert stdout =~ ~s(Starting the Docker access proxy pix-docker-access-)
+      assert stdout =~ ~s(for the stages ["svc.services"]\n)
+
+      assert [proxy_argv] = docker_run_calls()
+
+      assert ["--interactive", "--rm", "--quiet", "--network", "bridge", "--name", "pix-docker-access-" <> id | _] =
+               proxy_argv
+
+      assert option_values(proxy_argv, "--label") == ["pix.docker-access=#{id}"]
+      assert option_values(proxy_argv, "--volume") == ["/var/run/docker.sock:/var/run/docker.sock"]
+
+      assert [first_inspect, second_inspect] = for(["inspect" | args] <- docker_calls(), do: args)
+      assert first_inspect == second_inspect
+      assert List.last(first_inspect) == "pix-docker-access-#{id}"
+
+      assert [argv] = docker_build_calls()
+      assert option_values(argv, "--secret") == ["id=pix_docker_access,env=PIX_DOCKER_ACCESS_HOST"]
+      assert docker_build_secrets() == [@docker_access_secret]
+
+      assert dockerfile(argv) =~
+               ~s(RUN --mount="type=secret,id=pix_docker_access,env=DOCKER_HOST" docker run --rm)
+
+      assert ["rm", "--force", "pix-docker-access-#{id}"] in docker_calls()
+    end
+
+    test "starts the proxy for a target that mounts a stage with Docker access in a RUN" do
+      assert {:ok, stdout, _stderr} = pix(["run", "--target", "svc.report", "svc"])
+
+      assert stdout =~ ~s(for the stages ["svc.services"]\n)
+      assert docker_build_secrets() == [@docker_access_secret]
+    end
+
+    test "starts no proxy for targets without Docker access" do
+      assert {:ok, _stdout, _stderr} = pix(["run", "--target", "svc.lint", "svc"])
+
+      assert [argv] = docker_build_calls()
+      assert option_values(argv, "--secret") == []
+      assert docker_run_calls() == []
+      refute Enum.any?(docker_calls(), &match?(["buildx", "inspect" | _], &1))
+    end
+
+    test "gives Docker access to the builds of --tag and --save, and to docker buildx debug" do
+      save_path = Path.join(System.fetch_env!("TMPDIR"), "image.tar")
+
+      assert {:ok, _stdout, _stderr} =
+               pix(["run", "--target", "svc.test", "--tag", "svc:test", "--save", save_path, "svc"])
+
+      assert [_run_argv, _save_argv, _tag_argv] = docker_build_calls()
+      assert docker_build_secrets() == List.duplicate(@docker_access_secret, 3)
+      assert [_proxy_argv] = docker_run_calls()
+
+      File.rm!(System.fetch_env!("FAKE_DOCKER_LOG") <> ".secrets")
+      System.put_env("PIX_DOCKER_BUILDX_DEBUG", "true")
+
+      assert {:ok, _stdout, _stderr} = pix(["run", "svc"])
+      assert docker_build_secrets() == [@docker_access_secret]
+    end
+
+    test "removes the proxy when the build fails" do
+      set_docker_exit_status(42)
+
+      assert {%Pix.Error{exit_status: 42}, _stdout, _stderr} = pix(["run", "svc"])
+
+      assert [proxy_argv] = docker_run_calls()
+      [name] = option_values(proxy_argv, "--name")
+      assert ["rm", "--force", name] in docker_calls()
+    end
+
+    test "fails when the proxy stops before it runs" do
+      set_docker_exit_status(125, :proxy)
+
+      assert {%Pix.Error{message: message}, _stdout, _stderr} = pix(["run", "svc"])
+      assert message =~ ~r/\AThe Docker access proxy pix-docker-access-\S+ stopped with the exit status 125\n\z/
+      assert docker_build_calls() == []
+    end
+
+    test "inspects the builder that PIX_DOCKER_BUILD_OPTS or PIX_DOCKER_BUILDKIT_VERSION selects" do
+      set_docker_mode(:existing_builder)
+
+      for {name, value, builder} <- [
+            {"PIX_DOCKER_BUILD_OPTS", "--progress=plain --builder=ci", "ci"},
+            {"PIX_DOCKER_BUILD_OPTS", "--builder ci", "ci"},
+            {"PIX_DOCKER_BUILDKIT_VERSION", "v0.99.0", "pix-buildkit-v0.99.0-"}
+          ] do
+        System.put_env(name, value)
+        assert {:ok, _stdout, _stderr} = pix(["run", "svc"])
+        System.delete_env(name)
+
+        inspect_calls = for ["buildx", "inspect" | args] <- docker_calls(), do: args
+        assert List.last(inspect_calls) == ["--builder", builder]
+      end
+    end
+
+    test "fails for a builder that docker buildx inspect does not find" do
+      System.put_env("PIX_DOCKER_BUILD_OPTS", "--builder missing")
+
+      assert {%Pix.Error{message: message}, _stdout, _stderr} = pix(["run", "svc"])
+
+      assert message ==
+               ~s(The stages ["svc.services"] need Docker access, and pix cannot inspect the builder:\n\n) <>
+                 ~s(ERROR: no builder "missing" found\n\n)
+
+      assert docker_run_calls() == []
+    end
+
+    test "fails for a builder that is not on the Docker daemon of the host" do
+      set_buildx_driver("remote")
+
+      assert {%Pix.Error{message: message}, _stdout, _stderr} = pix(["run", "svc"])
+
+      assert message ==
+               ~s(The stages ["svc.services"] need Docker access, which needs a builder with the docker driver, ) <>
+                 "or with the docker-container driver on the Docker daemon of the host.\n" <>
+                 ~s(The builder "default" has the driver "remote".\n)
+
+      assert docker_run_calls() == []
+      assert docker_build_calls() == []
+    end
+  end
 end

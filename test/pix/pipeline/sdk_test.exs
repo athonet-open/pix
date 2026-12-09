@@ -56,6 +56,26 @@ defmodule Pix.Pipeline.SDKTest do
       end
     end
 
+    test "run/3 with docker: true mounts the Docker access secret as DOCKER_HOST and marks the stage" do
+      pipeline =
+        pipeline("p")
+        |> stage("plain")
+        |> run("make", docker: false)
+        |> stage("tests")
+        |> run("make test", mount: "type=cache,target=/root/.cache", docker: true)
+
+      assert dump(pipeline) ==
+               dockerfile("""
+               FROM scratch AS plain
+               RUN make
+
+               FROM scratch AS tests
+               RUN --mount="type=cache,target=/root/.cache" --mount="type=secret,id=pix_docker_access,env=DOCKER_HOST" make test
+               """)
+
+      assert [%{stage: "tests", docker_access: true}, %{stage: "plain", docker_access: false}] = pipeline.stages
+    end
+
     test "cmd/2" do
       assert instructions(&cmd(&1, "nginx -g 'daemon off;'")) == "CMD nginx -g 'daemon off;'"
     end

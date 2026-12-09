@@ -32,10 +32,15 @@ defmodule Pix.Command.Graph do
 
     dot = [
       "strict digraph {\n",
-      Enum.map(dag, fn
-        {from_node, to_node} -> [inspect(from_node), " -> ", inspect(to_node), "\n"]
-        single_node -> [inspect(single_node), "\n"]
-      end),
+      for(node <- Pix.Pipeline.Graph.single_nodes(dag), do: [inspect(node), "\n"]),
+      for(
+        {from_node, to_node} <- Pix.Pipeline.Graph.edges(dag),
+        do: [inspect(from_node), " -> ", inspect(to_node), "\n"]
+      ),
+      for(
+        stage <- docker_access_stages(definition),
+        do: [inspect(stage), " [label=", inspect("#{stage}\n(Docker access)"), "]\n"]
+      ),
       "\n}\n"
     ]
 
@@ -77,7 +82,16 @@ defmodule Pix.Command.Graph do
       :light_yellow
     ]
 
-    node_colors = dag |> Pix.Pipeline.Graph.nodes() |> Enum.zip(Stream.cycle(ansi_colors)) |> Map.new()
+    docker_access_stages = docker_access_stages(definition)
+
+    node_labels =
+      dag
+      |> Pix.Pipeline.Graph.nodes()
+      |> Enum.zip(Stream.cycle(ansi_colors))
+      |> Map.new(fn {node, color} ->
+        docker_access = if node in docker_access_stages, do: [:reset, :faint, " (Docker access)"], else: []
+        {node, IO.ANSI.format([color, node | docker_access])}
+      end)
 
     Pix.Report.info("\nPipeline graph:\n\n")
 
@@ -86,18 +100,20 @@ defmodule Pix.Command.Graph do
     last_root = List.last(roots)
 
     for root <- roots do
-      plot_graph(node_colors, root, adj_list, "", MapSet.new(), root == last_root)
+      plot_graph(node_labels, root, adj_list, "", MapSet.new(), root == last_root)
     end
 
     :ok
   end
 
-  defp plot_graph(node_colors, node, adj_list, prefix, seen, is_last) do
+  defp docker_access_stages(definition), do: for(%{docker_access: true, stage: stage} <- definition.stages, do: stage)
+
+  defp plot_graph(node_labels, node, adj_list, prefix, seen, is_last) do
     children = Map.get(adj_list, node, [])
     last_child = List.last(children)
 
     # Print current node with proper spacing
-    node_str = IO.ANSI.format([Map.fetch!(node_colors, node), node])
+    node_str = Map.fetch!(node_labels, node)
     x = if is_last, do: "└─", else: "├─"
     IO.puts("#{prefix}#{x} #{node_str}")
 
@@ -108,7 +124,7 @@ defmodule Pix.Command.Graph do
       next_prefix = if is_last, do: prefix <> "   ", else: prefix <> "│  "
 
       if child not in seen,
-        do: plot_graph(node_colors, child, adj_list, next_prefix, seen, child == last_child)
+        do: plot_graph(node_labels, child, adj_list, next_prefix, seen, child == last_child)
     end
   end
 end
