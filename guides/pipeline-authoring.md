@@ -135,7 +135,8 @@ project root. When `sub_dir` is set, give paths relative to the source root:
 A `RUN` with `docker: true` has access to the Docker daemon of the host. The Docker CLI and the
 Docker client libraries in the command find it through `DOCKER_HOST`. The command can start the
 containers that it needs next to the build, for example the services of integration tests, and
-removes them when it is done:
+removes them when it is done. It reaches a container by its IP on the `bridge` network, or a port
+that the container publishes on the host at `PIX_DOCKER_GATEWAY`:
 
 ```elixir
 |> stage("integration", from: "build")
@@ -144,7 +145,7 @@ removes them when it is done:
 
 `pix run`, and `pix shell` for the shell image, start the Docker access proxy only when they build a
 stage with such a `RUN`, or a stage that depends on one. `pix ls --verbose`, `pix ls --format json` and `pix graph` show the stages with
-Docker access. The address of the proxy is not part of the cache key: a `RUN` with unchanged
+Docker access. The address of the proxy and the gateway are not part of the cache key: a `RUN` with unchanged
 inputs comes from the cache.
 
 The command gets root access to the host, and so does every `RUN` on the Docker daemon while the

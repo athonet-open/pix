@@ -25,6 +25,10 @@ step the Docker API, and the step manages its own containers.
    build secret (`--secret id=pix_docker_access,env=…`), and the `RUN` mounts it as `DOCKER_HOST`
    (`--mount=type=secret,id=pix_docker_access,env=DOCKER_HOST`). A secret is not part of the cache
    key: a `RUN` with unchanged inputs comes from the cache, although the IP changes on every run.
+   The `RUN` reaches a port that a container publishes on the host at the gateway of the `bridge`
+   network, not at the proxy. Pix reads the gateway from the endpoint of the proxy on that network,
+   and passes it the same way (`--secret id=pix_docker_gateway,env=…`), mounted as
+   `PIX_DOCKER_GATEWAY`.
 4. The proxy lives as long as the builds, and never longer than the pix process. After the builds,
    pix removes it with `docker rm --force`. Its shell also waits for the end of its stdin, which pix
    holds open: however pix ends (exit, error, Ctrl-C, kill), stdin closes, the proxy stops, and
@@ -43,6 +47,9 @@ step the Docker API, and the step manages its own containers.
   and the Docker CLI gets `EOF`.
 - The address as a build arg: a build arg is part of the cache key, and the IP changes on every
   run, so the `RUN` would never come from the cache.
+- The gateway found by the `RUN` itself, from its default route: the route depends on how the
+  builder networks a `RUN`, which pix does not set, while the `bridge` network is the one where
+  pix starts the proxy.
 - Removing the proxies that an earlier pix left by their age: a proxy younger than the threshold
   stays until a later run, and an older one can belong to a pix that still runs on the same host.
   Tying the proxy to the stdin of pix leaves nothing behind and touches no other run.
