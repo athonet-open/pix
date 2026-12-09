@@ -15,8 +15,11 @@ defmodule Pix.Docker do
   @typedoc "Docker CLI option list — atoms for flags, `{key, value}` tuples for options."
   @type opts() :: [Keyword.key() | {Keyword.key(), Keyword.value()}]
 
+  @typedoc "Environment variables of a Docker CLI call."
+  @type envs() :: [{String.t(), String.t()}]
+
   @spec buildx_builder :: String.t() | nil
-  defp buildx_builder, do: :persistent_term.get({__MODULE__, :buildx_builder}, nil)
+  def buildx_builder, do: :persistent_term.get({__MODULE__, :buildx_builder}, nil)
   defp set_buildx_builder(builder_id), do: :persistent_term.put({__MODULE__, :buildx_builder}, builder_id)
 
   @spec setup_buildx :: :ok
@@ -171,8 +174,8 @@ defmodule Pix.Docker do
     [volume: "#{docker_socket}:#{docker_socket}"]
   end
 
-  @spec build(ssh_specs :: [String.t()], opts(), String.t()) :: exit_status :: non_neg_integer()
-  def build(ssh_specs, opts, ctx) do
+  @spec build(ssh_specs :: [String.t()], opts(), String.t(), envs()) :: exit_status :: non_neg_integer()
+  def build(ssh_specs, opts, ctx, envs \\ []) do
     ssh_opts = Enum.map(ssh_specs, fn spec -> {:ssh, expand_ssh_spec(spec)} end)
 
     builder_opts =
@@ -187,15 +190,13 @@ defmodule Pix.Docker do
 
     if System.get_env("PIX_DOCKER_BUILDX_DEBUG") == "true" do
       args = ["buildx", "debug" | buildx_args]
-      envs = [{"BUILDX_EXPERIMENTAL", "1"}]
-
       debug_docker(opts, args)
-      docker_cmd_with_stdio(args, envs)
+      docker_cmd_with_stdio(args, [{"BUILDX_EXPERIMENTAL", "1"} | envs])
     else
       args = [System.find_executable("docker"), "buildx" | buildx_args]
 
       debug_docker(opts, args)
-      {_, exit_status} = System.cmd(Pix.System.cmd_wrapper_path(), args)
+      {_, exit_status} = System.cmd(Pix.System.cmd_wrapper_path(), args, env: envs)
       exit_status
     end
   end
@@ -243,7 +244,7 @@ defmodule Pix.Docker do
     end)
   end
 
-  @spec docker_cmd_with_stdio(args :: [String.t()], envs :: [{String.t(), String.t()}]) ::
+  @spec docker_cmd_with_stdio(args :: [String.t()], envs()) ::
           exit_status :: non_neg_integer()
   defp docker_cmd_with_stdio(args, envs \\ []) do
     env = Enum.map(envs, fn {a, b} -> {to_charlist(a), to_charlist(b)} end)

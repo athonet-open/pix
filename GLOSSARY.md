@@ -60,3 +60,10 @@ _Avoid_: pipeline directory, the directory that contains `pipeline.exs`
 
 **Run spec**:
 What `pix run` gives to BuildKit for a pipeline, except the build contexts: the Dockerfile, the build args and the platform. `pix spec` prints it.
+
+**Docker access**:
+The access of a `RUN` instruction to the Docker daemon of the host, which a pipeline definition gives with `docker: true` in `run/3`. The `RUN` gets the address of the Docker API in `DOCKER_HOST`, as a build secret.
+_Avoid_: Docker-in-Docker, service containers
+
+**Docker access proxy**:
+The container that `pix run` and `pix shell` start on the `bridge` network when they build a stage with Docker access. It forwards the Docker API to the Docker socket of the host, and lives as long as the builds.

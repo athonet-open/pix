@@ -45,6 +45,24 @@ defmodule Pix.Command.GraphTest do
     assert stdout =~ "Generated graph.dot\nGenerated graph.png\n"
   end
 
+  @tag fixture: "docker_access"
+  test "marks the stages with Docker access, and links the stages that a RUN mounts" do
+    assert {:ok, stdout, _stderr} = pix(["graph", "svc"])
+
+    assert stdout =~ """
+           svc
+           └─ docker.io/library/alpine:3
+              ├─ svc.report
+              ├─ svc.lint
+              └─ svc.services (Docker access)
+                 ├─ svc.report
+                 └─ svc.test
+           """
+
+    assert {:ok, _stdout, _stderr} = pix(["graph", "svc", "--format", "dot"])
+    assert ~S|"svc.services" [label="svc.services\n(Docker access)"]| in String.split(File.read!("graph.dot"), "\n")
+  end
+
   test "fails without a pipeline" do
     assert_one_pipeline_required("graph")
   end

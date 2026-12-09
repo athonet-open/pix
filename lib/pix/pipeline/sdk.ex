@@ -70,6 +70,8 @@ defmodule Pix.Pipeline.SDK do
         (equivalent to `--no-cache-filter`).
       * `:outputs` — file paths declared via `Pix.Pipeline.SDK.output/2` that are
         exported when running with `--output`.
+      * `:docker_access` — `true` when a `RUN` of the stage has Docker access
+        (`docker: true` in `Pix.Pipeline.SDK.run/3`).
     """
 
     @enforce_keys [
@@ -79,7 +81,8 @@ defmodule Pix.Pipeline.SDK do
       :outputs,
       :description,
       :private,
-      :cache
+      :cache,
+      :docker_access
     ]
     defstruct @enforce_keys
 
@@ -91,7 +94,8 @@ defmodule Pix.Pipeline.SDK do
             outputs: [Path.t()],
             description: nil | String.t(),
             private: boolean(),
-            cache: boolean()
+            cache: boolean(),
+            docker_access: boolean()
           }
   end
 
@@ -119,6 +123,10 @@ defmodule Pix.Pipeline.SDK do
   """
   @spec pipeline_ctx :: String.t()
   def pipeline_ctx, do: "pipeline_ctx"
+
+  @doc false
+  @spec docker_access_secret_id :: String.t()
+  def docker_access_secret_id, do: "pix_docker_access"
 
   @doc """
   Creates a new pipeline.
@@ -168,6 +176,7 @@ defmodule Pix.Pipeline.SDK do
       description: options[:description],
       private: options[:private],
       cache: options[:cache],
+      docker_access: false,
       args_: %{},
       outputs: [],
       instructions: []
@@ -201,10 +210,65 @@ defmodule Pix.Pipeline.SDK do
   Adds a [`RUN`](https://docs.docker.com/reference/dockerfile/#run) instruction.
 
   For [Here-documents](https://docs.docker.com/reference/dockerfile/#here-documents) string see `sigil_h/2`.
+
+  The options are the flags of the `RUN` instruction (e.g. `mount: "type=cache,target=/root/.cache"`), and:
+
+  - `docker` - optional (default `false`), when `true` the command has access to the Docker daemon
+    that runs the build, see "Docker access" below.
+
+  ## Docker access
+
+  A `RUN` with `docker: true` gets the address of the Docker API in `DOCKER_HOST`: the Docker CLI
+  and the Docker client libraries in the command use the Docker daemon of the host. The command can
+  start containers next to the build, for example the services that its tests need.
+
+  ```elixir
+  run("make integration-test", docker: true)
+  ```
+
+  When a stage that `pix run` builds, or that `pix shell` builds for the shell image, has such a
+  `RUN`, pix starts a proxy container on the `bridge` network of the Docker daemon, which forwards
+  the Docker API to the Docker socket of the host. The proxy lives as long as the builds of
+  `pix run`, or the build of the shell image. A command that builds no such stage starts nothing.
+
+  `DOCKER_HOST` reaches the command as a build secret
+  (`--mount=type=secret,id=pix_docker_access,env=DOCKER_HOST`): it is not part of the build
+  cache key, so the `RUN` is cached as usual. A container that the command starts is not part of the
+  build: the command removes it when it no longer needs it. When the build stops the command before
+  that (a failure of the build, Ctrl-C), the container stays, unless a Docker client library of the
+  command removes the containers of a process that ends (for example with a reaper container).
+
+  The daemon is the one of the host: a path in a bind mount of such a container is a path of the
+  host, not of the build. The command reaches the container by its IP on the `bridge` network, or by
+  a port that the container publishes on the host, through the gateway of the `bridge` network. A
+  firewall of the host can block the gateway.
+
+  Docker access needs:
+
+  - a builder with the `docker` driver, or with the `docker-container` driver on the Docker daemon
+    of the host;
+  - a BuildKit whose Dockerfile frontend is 1.10 or later (secret mounts with `env=`).
+
+  The command gets the whole Docker API, which is root access to the host. `docker: true` gives the
+  address of the proxy, it does not restrict who connects: the proxy has no authentication, and
+  while it lives, every `RUN` of every build on the Docker daemon (the other stages of the pipeline
+  included) and every container on the `bridge` network can reach it. Use Docker access only when
+  all of them are trusted.
   """
   @spec run(t(), command :: String.t() | [String.t(), ...], options()) :: t()
   def run(%__MODULE__{} = pipeline, command, options \\ []) do
-    append_instruction(pipeline, "RUN", options, shell_or_exec_form(command))
+    {docker_access, options} = Keyword.pop(options, :docker, false)
+
+    if docker_access do
+      mount = "type=secret,id=#{docker_access_secret_id()},env=DOCKER_HOST"
+
+      %__MODULE__{stages: [%Stage{} = stage | rest_stages]} =
+        pipeline = append_instruction(pipeline, "RUN", options ++ [mount: mount], shell_or_exec_form(command))
+
+      %__MODULE__{pipeline | stages: [%Stage{stage | docker_access: true} | rest_stages]}
+    else
+      append_instruction(pipeline, "RUN", options, shell_or_exec_form(command))
+    end
   end
 
   @doc """
