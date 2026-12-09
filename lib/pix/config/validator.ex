@@ -49,12 +49,14 @@ defmodule Pix.Config.Validator do
 
   @spec default_args_errors(String.t(), term()) :: [String.t()]
   defp default_args_errors(prefix, args) do
-    if is_map(args) and Enum.all?(args, fn {name, value} -> is_binary(name) and is_binary(value) end) do
+    if is_map(args) and Enum.all?(args, fn {name, value} -> is_binary(name) and arg_value?(value) end) do
       []
     else
-      ["#{prefix}: :default_args must be a map of strings to strings"]
+      ["#{prefix}: :default_args must be a map of strings to strings, numbers or booleans"]
     end
   end
+
+  defp arg_value?(value), do: is_binary(value) or is_number(value) or is_boolean(value)
 
   @spec default_targets_errors(String.t(), term()) :: [String.t()]
   defp default_targets_errors(prefix, targets) do
