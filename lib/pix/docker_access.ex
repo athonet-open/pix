@@ -4,11 +4,14 @@ defmodule Pix.DockerAccess do
   # The proxy forwards TCP to the Docker socket of the host, on the `bridge` network, where the RUN
   # instructions with Docker access reach it by its IP. Its shell waits for the end of its stdin,
   # which a port of pix holds: however pix ends, stdin closes, the proxy stops and `--rm` removes it.
+  # The gateway of the `bridge` network, read from the endpoint of the proxy, is where the RUN reaches
+  # the ports that the containers it starts publish on the host.
 
   @image "docker.io/alpine/socat:1.8.1.3@sha256:0e7fa20211dba39c1759e602901c4b0121a17ab626cdce7f2c001ad73a5f6771"
   @proxy_port 2375
   @docker_socket "/var/run/docker.sock"
   @host_env "PIX_DOCKER_ACCESS_HOST"
+  @gateway_env "PIX_DOCKER_ACCESS_GATEWAY"
   @drivers ["docker", "docker-container"]
 
   @doc """
@@ -28,9 +31,14 @@ defmodule Pix.DockerAccess do
     port = start_proxy(name, id)
 
     try do
-      ip = await_proxy(port, name)
-      secret_opt = {:secret, "id=#{Pix.Pipeline.SDK.docker_access_secret_id()},env=#{@host_env}"}
-      fun.([secret_opt], [{@host_env, "tcp://#{ip}:#{@proxy_port}"}])
+      {ip, gateway} = await_proxy(port, name)
+
+      secret_opts = [
+        {:secret, "id=#{Pix.Pipeline.SDK.docker_access_secret_id()},env=#{@host_env}"},
+        {:secret, "id=#{Pix.Pipeline.SDK.docker_gateway_secret_id()},env=#{@gateway_env}"}
+      ]
+
+      fun.(secret_opts, [{@host_env, "tcp://#{ip}:#{@proxy_port}"}, {@gateway_env, gateway}])
     after
       stop_proxy(port, name)
     end
@@ -86,18 +94,21 @@ defmodule Pix.DockerAccess do
     Port.open({:spawn_executable, System.find_executable("docker")}, [:binary, :exit_status, args: args])
   end
 
-  # Waits until the proxy runs, and returns its IP on the bridge network.
-  @spec await_proxy(port(), String.t()) :: String.t()
+  # Waits until the proxy runs, and returns its IP and the gateway of the bridge network.
+  @spec await_proxy(port(), String.t()) :: {ip :: String.t(), gateway :: String.t()}
   defp await_proxy(port, name) do
     receive do
       {^port, {:exit_status, status}} ->
         raise Pix.Error, "The Docker access proxy #{name} stopped with the exit status #{status}\n"
     after
       100 ->
-        format = "{{.State.Running}} {{.NetworkSettings.Networks.bridge.IPAddress}}"
+        bridge = ".NetworkSettings.Networks.bridge"
+        format = "{{.State.Running}} {{#{bridge}.IPAddress}} {{#{bridge}.Gateway}}"
 
-        case System.cmd("docker", ["inspect", "--format", format, name], stderr_to_stdout: true) do
-          {"true " <> ip, 0} when byte_size(ip) > 1 -> String.trim(ip)
+        with {output, 0} <- System.cmd("docker", ["inspect", "--format", format, name], stderr_to_stdout: true),
+             ["true", ip, gateway] <- String.split(output) do
+          {ip, gateway}
+        else
           _ -> await_proxy(port, name)
         end
     end

@@ -11,7 +11,7 @@
 # `buildx inspect` reports the driver $FAKE_DOCKER_BUILDX_DRIVER (default docker).
 # `run --interactive` with a `pix.docker-access` label is the Docker access proxy: it runs until its stdin
 # closes, or exits at once with $FAKE_DOCKER_PROXY_EXIT_STATUS when it is set. The first `inspect` finds
-# no container, the next ones report the proxy running.
+# no container, the next ones report the proxy running, its IP and the gateway of the bridge network.
 # $FAKE_DOCKER_MODE selects a docker installation:
 #   no_docker         `info` fails;
 #   no_buildx         `info` reports no buildx plugin;
@@ -71,7 +71,7 @@ case "$1 $2" in
     ;;
 "inspect "*)
     if [[ -e "$FAKE_DOCKER_LOG.inspected" ]]; then
-        echo "true 172.17.0.9"
+        echo "true 172.17.0.9 172.17.0.1"
     else
         : >"$FAKE_DOCKER_LOG.inspected"
         echo "Error: No such object: ${*: -1}"

@@ -135,8 +135,12 @@ defmodule Pix.Command.ShellTest do
       assert {:ok, _stdout, _stderr} = pix(["shell", "svc"])
 
       assert [build_argv] = docker_build_calls()
-      assert option_values(build_argv, "--secret") == ["id=pix_docker_access,env=PIX_DOCKER_ACCESS_HOST"]
-      assert docker_build_secrets() == ["pix_docker_access=tcp://172.17.0.9:2375"]
+      assert option_values(build_argv, "--secret") == [
+               "id=pix_docker_access,env=PIX_DOCKER_ACCESS_HOST",
+               "id=pix_docker_gateway,env=PIX_DOCKER_ACCESS_GATEWAY"
+             ]
+
+      assert docker_build_secrets() == ["pix_docker_access=tcp://172.17.0.9:2375", "pix_docker_gateway=172.17.0.1"]
 
       assert [proxy_argv, shell_argv] = docker_run_calls()
       [proxy_name] = option_values(proxy_argv, "--name")

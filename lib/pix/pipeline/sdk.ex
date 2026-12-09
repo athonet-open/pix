@@ -128,6 +128,10 @@ defmodule Pix.Pipeline.SDK do
   @spec docker_access_secret_id :: String.t()
   def docker_access_secret_id, do: "pix_docker_access"
 
+  @doc false
+  @spec docker_gateway_secret_id :: String.t()
+  def docker_gateway_secret_id, do: "pix_docker_gateway"
+
   @doc """
   Creates a new pipeline.
 
@@ -232,16 +236,19 @@ defmodule Pix.Pipeline.SDK do
   `pix run`, or the build of the shell image. A command that builds no such stage starts nothing.
 
   `DOCKER_HOST` reaches the command as a build secret
-  (`--mount=type=secret,id=pix_docker_access,env=DOCKER_HOST`): it is not part of the build
-  cache key, so the `RUN` is cached as usual. A container that the command starts is not part of the
-  build: the command removes it when it no longer needs it. When the build stops the command before
-  that (a failure of the build, Ctrl-C), the container stays, unless a Docker client library of the
-  command removes the containers of a process that ends (for example with a reaper container).
+  (`--mount=type=secret,id=pix_docker_access,env=DOCKER_HOST`), and so does `PIX_DOCKER_GATEWAY`
+  (`--mount=type=secret,id=pix_docker_gateway,env=PIX_DOCKER_GATEWAY`), the IP of the gateway of the
+  `bridge` network. Neither is part of the build cache key, so the `RUN` is cached as usual.
+
+  A container that the command starts is not part of the build: the command removes it when it no
+  longer needs it. When the build stops the command before that (a failure of the build, Ctrl-C),
+  the container stays, unless a Docker client library of the command removes the containers of a
+  process that ends (for example with a reaper container).
 
   The daemon is the one of the host: a path in a bind mount of such a container is a path of the
   host, not of the build. The command reaches the container by its IP on the `bridge` network, or by
-  a port that the container publishes on the host, through the gateway of the `bridge` network. A
-  firewall of the host can block the gateway.
+  a port that the container publishes on the host, at `PIX_DOCKER_GATEWAY`: not at the host of
+  `DOCKER_HOST`, the proxy, which publishes no port. A firewall of the host can block the gateway.
 
   Docker access needs:
 
@@ -260,10 +267,13 @@ defmodule Pix.Pipeline.SDK do
     {docker_access, options} = Keyword.pop(options, :docker, false)
 
     if docker_access do
-      mount = "type=secret,id=#{docker_access_secret_id()},env=DOCKER_HOST"
+      mounts = [
+        mount: "type=secret,id=#{docker_access_secret_id()},env=DOCKER_HOST",
+        mount: "type=secret,id=#{docker_gateway_secret_id()},env=PIX_DOCKER_GATEWAY"
+      ]
 
       %__MODULE__{stages: [%Stage{} = stage | rest_stages]} =
-        pipeline = append_instruction(pipeline, "RUN", options ++ [mount: mount], shell_or_exec_form(command))
+        pipeline = append_instruction(pipeline, "RUN", options ++ mounts, shell_or_exec_form(command))
 
       %__MODULE__{pipeline | stages: [%Stage{stage | docker_access: true} | rest_stages]}
     else

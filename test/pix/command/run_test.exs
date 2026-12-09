@@ -199,7 +199,7 @@ defmodule Pix.Command.RunTest do
   describe "Docker access" do
     @describetag fixture: "docker_access"
 
-    @docker_access_secret "pix_docker_access=tcp://172.17.0.9:2375"
+    @docker_access_secrets ["pix_docker_access=tcp://172.17.0.9:2375", "pix_docker_gateway=172.17.0.1"]
 
     test "starts the proxy for a target that depends on a stage with Docker access, waits until it runs, and removes it" do
       assert {:ok, stdout, _stderr} = pix(["run", "svc"])
@@ -220,11 +220,16 @@ defmodule Pix.Command.RunTest do
       assert List.last(first_inspect) == "pix-docker-access-#{id}"
 
       assert [argv] = docker_build_calls()
-      assert option_values(argv, "--secret") == ["id=pix_docker_access,env=PIX_DOCKER_ACCESS_HOST"]
-      assert docker_build_secrets() == [@docker_access_secret]
+      assert option_values(argv, "--secret") == [
+               "id=pix_docker_access,env=PIX_DOCKER_ACCESS_HOST",
+               "id=pix_docker_gateway,env=PIX_DOCKER_ACCESS_GATEWAY"
+             ]
+
+      assert docker_build_secrets() == @docker_access_secrets
 
       assert dockerfile(argv) =~
-               ~s(RUN --mount="type=secret,id=pix_docker_access,env=DOCKER_HOST" docker run --rm)
+               ~s(RUN --mount="type=secret,id=pix_docker_access,env=DOCKER_HOST" ) <>
+                 ~s(--mount="type=secret,id=pix_docker_gateway,env=PIX_DOCKER_GATEWAY" docker run --rm)
 
       assert ["rm", "--force", "pix-docker-access-#{id}"] in docker_calls()
     end
@@ -233,7 +238,7 @@ defmodule Pix.Command.RunTest do
       assert {:ok, stdout, _stderr} = pix(["run", "--target", "svc.report", "svc"])
 
       assert stdout =~ ~s(for the stages ["svc.services"]\n)
-      assert docker_build_secrets() == [@docker_access_secret]
+      assert docker_build_secrets() == @docker_access_secrets
     end
 
     test "starts no proxy for targets without Docker access" do
@@ -252,14 +257,14 @@ defmodule Pix.Command.RunTest do
                pix(["run", "--target", "svc.test", "--tag", "svc:test", "--save", save_path, "svc"])
 
       assert [_run_argv, _save_argv, _tag_argv] = docker_build_calls()
-      assert docker_build_secrets() == List.duplicate(@docker_access_secret, 3)
+      assert docker_build_secrets() == Enum.concat(List.duplicate(@docker_access_secrets, 3))
       assert [_proxy_argv] = docker_run_calls()
 
       File.rm!(System.fetch_env!("FAKE_DOCKER_LOG") <> ".secrets")
       System.put_env("PIX_DOCKER_BUILDX_DEBUG", "true")
 
       assert {:ok, _stdout, _stderr} = pix(["run", "svc"])
-      assert docker_build_secrets() == [@docker_access_secret]
+      assert docker_build_secrets() == @docker_access_secrets
     end
 
     test "removes the proxy when the build fails" do
