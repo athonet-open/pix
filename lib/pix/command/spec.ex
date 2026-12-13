@@ -1,30 +1,42 @@
 defmodule Pix.Command.Spec do
   @moduledoc false
 
-  @formats ["dockerfile", "json"]
+  # Only the options that change the run spec. The user settings do not apply: the run spec does
+  # not depend on the host that prints it.
+  @cli_args [
+    arg: [:string, :keep],
+    target: :string
+  ]
 
-  @spec cmd(Pix.UserSettings.t(), Pix.Config.t(), OptionParser.argv()) :: :ok
-  def cmd(user_settings, config, argv) do
-    {cli_opts, args} = Pix.Command.Run.parse_cli_opts!(user_settings, argv, format: :string)
-    {format, run_cli_opts} = Keyword.pop(cli_opts, :format, "dockerfile")
+  @spec cmd(Pix.Config.t(), OptionParser.argv()) :: :ok
+  def cmd(config, argv) do
+    {cli_opts, pipeline_names} = Pix.Helper.option_parser_parse!(argv, strict: @cli_args)
 
-    if format not in @formats do
-      raise Pix.Error, "Unknown format #{inspect(format)}, available formats #{inspect(@formats)}\n"
+    cond do
+      pipeline_names == [] ->
+        raise Pix.Error, "'spec' command needs at least one pipeline\n"
+
+      Keyword.has_key?(cli_opts, :target) and length(pipeline_names) > 1 ->
+        raise Pix.Error, "'spec' command accepts --target with one pipeline only\n"
+
+      true ->
+        :ok
     end
 
-    case args do
-      [pipeline_name] ->
-        run_spec = Pix.Pipeline.run_spec(Pix.Config.pipeline!(config, pipeline_name), run_cli_opts)
+    # All the run specs or none: an error leaves stdout empty
+    pipeline_names
+    |> Enum.map(&pipeline_run_spec(config, &1, cli_opts))
+    |> Enum.each(&IO.puts(Jason.encode!(&1, pretty: true)))
+  end
 
-        case format do
-          "dockerfile" -> IO.puts(run_spec.dockerfile)
-          "json" -> IO.puts(Jason.encode!(run_spec, pretty: true))
-        end
-
-      _ ->
-        raise Pix.Error, "'spec' command accepts exactly one pipeline but got #{inspect(args)}\n"
-    end
-
-    :ok
+  @spec pipeline_run_spec(Pix.Config.t(), Pix.Config.pipeline_name(), Pix.Pipeline.run_cli_opts()) :: map()
+  defp pipeline_run_spec(config, pipeline_name, cli_opts) do
+    config
+    |> Pix.Config.pipeline!(pipeline_name)
+    |> Pix.Pipeline.run_spec(cli_opts)
+    |> Map.put(:pipeline, pipeline_name)
+  rescue
+    e in Pix.Error ->
+      reraise %{e | message: ~s(Pipeline "#{pipeline_name}": #{e.message})}, __STACKTRACE__
   end
 end

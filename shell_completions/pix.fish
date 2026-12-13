@@ -69,7 +69,7 @@ end
 complete -c pix -n "__fish_use_subcommand" -a "ls" -d "List the current project's pipelines"
 complete -c pix -n "__fish_use_subcommand" -a "graph" -d "Prints the pipeline graph"
 complete -c pix -n "__fish_use_subcommand" -a "run" -d "Run PIPELINE"
-complete -c pix -n "__fish_use_subcommand" -a "spec" -d "Print the run spec of PIPELINE"
+complete -c pix -n "__fish_use_subcommand" -a "spec" -d "Print the run spec of the pipelines"
 complete -c pix -n "__fish_use_subcommand" -a "shell" -d "Shell into the specified target of the PIPELINE"
 complete -c pix -n "__fish_use_subcommand" -a "upgrade" -d "Upgrade pix to the latest version"
 complete -c pix -n "__fish_use_subcommand" -a "setup" -d "Run the interactive setup wizard"
@@ -103,7 +103,6 @@ complete -c pix -n "__fish_seen_subcommand_from run" -l "no-cache-filter" -rf -d
 
 # spec command options
 complete -c pix -n "__fish_seen_subcommand_from spec" -a "(__pix_get_pipelines)" -d "Pipeline"
-complete -c pix -n "__fish_seen_subcommand_from spec" -l "format" -rf -d "Output format" -a "dockerfile json"
 complete -c pix -n "__fish_seen_subcommand_from spec" -l "arg" -rf -d "Set one or more pipeline ARG (format KEY=value)" -a "(__pix_get_run_target_args)"
 complete -c pix -n "__fish_seen_subcommand_from spec" -l "target" -rf -d "The run spec for a specific TARGET" -a "(__pix_get_run_targets)"
 

@@ -110,24 +110,32 @@ defmodule Pix.Command.Help do
 
   defp help_cmd("spec") do
     """
-    #{_cmd("pix spec")} [#{_opt("--format FORMAT")}] [#{_opt("--arg ARG")} ...] [#{_opt("--target TARGET")}] [RUN_OPTIONS] PIPELINE
+    #{_cmd("pix spec")} [#{_opt("--arg ARG")} ...] [#{_opt("--target TARGET")}] PIPELINE [PIPELINE ...]
 
-      Print the run spec of PIPELINE: the Dockerfile, the build args and the platform that `pix run PIPELINE` gives to buildx.
-      The Dockerfile includes the private stage "<DEFINITION_NAME>.pipeline" that collects the outputs of the run targets.
-      DEFINITION_NAME is the name that the pipeline definition gives itself.
+      Print the run spec of each PIPELINE: what `pix run PIPELINE` gives to buildx.
+      The run spec is a JSON object with the fields:
+        pipeline       the name of the PIPELINE
+        dockerfile     the Dockerfile, with the private stage "<DEFINITION_NAME>.pipeline" that collects the outputs of the run targets
+                       (DEFINITION_NAME is the name that the pipeline definition gives itself)
+        build_args     the build args that the Dockerfile declares, with their values
+        platform       the platform of the build, from the host or PIX_FORCE_PLATFORM_ARCH
+        dockerignore   the dockerignore patterns of the pipeline definition
+        source         the pipeline source as .pix.exs configures it, with the commit of a git source
 
-      The command accepts the `pix run` options and applies the `run` options of the user settings.
-      Only #{_opt("--arg")} and #{_opt("--target")} change the run spec. The command does not run the build.
-      The command writes the run spec to stdout and all the other messages to stderr.
+      The command prints one object per PIPELINE, in the order of the arguments.
+      It prints the run specs only when all of them succeed. The command does not run the build.
+      It ignores the user settings of the `run` command. The command writes the run specs to stdout
+      and all the other messages to stderr.
+
+      Print the Dockerfile of a pipeline with `pix spec PIPELINE | jq -r .dockerfile`.
 
       ARGS:
-          PIPELINE            The selected pipeline
+          PIPELINE            The selected pipelines
 
       OPTIONS:
-          #{_opt("--format")}            Output format - "dockerfile", "json" (default "dockerfile").
-                              "json" prints the Dockerfile, the build args and the platform.
-          #{_opt("--arg")}*              Set one or more pipeline ARG (format KEY=value)
-          #{_opt("--target")}            The run spec for a specific TARGET (default: the PIPELINE default targets, required if there are none)
+          #{_opt("--arg")}*              Set one or more pipeline ARG (format KEY=value) for every PIPELINE
+          #{_opt("--target")}            The run spec for a specific TARGET (default: the PIPELINE default targets, required if there are none).
+                              Only with one PIPELINE.
     """
   end
 
