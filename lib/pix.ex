@@ -69,7 +69,7 @@ defmodule Pix do
         Pix.Command.Run.cmd(user_settings, config!(config), sub_argv)
 
       ["spec" | sub_argv] ->
-        Pix.Command.Spec.cmd(user_settings, config!(config), sub_argv)
+        Pix.Command.Spec.cmd(config!(config), sub_argv)
 
       ["shell" | sub_argv] ->
         Pix.Docker.setup_buildx()

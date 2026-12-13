@@ -102,7 +102,8 @@ $ pix run pix                   # Run the complete pipeline
 $ pix ls --verbose pix          # List pipeline configuration
 $ pix ls --format json          # List the pipelines and their stages in JSON
 $ pix graph pix                 # Generate pipeline visualization
-$ pix spec pix                  # Print the run spec (Dockerfile) of the pipeline
+$ pix spec pix                  # Print the run spec of the pipeline in JSON
+$ pix spec pix | jq -r .dockerfile  # Print the Dockerfile of the run spec
 $ pix run --output pix          # Run pipeline and output artifacts
 ```
 

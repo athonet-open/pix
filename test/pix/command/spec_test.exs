@@ -3,31 +3,99 @@ defmodule Pix.Command.SpecTest do
 
   @moduletag fixture: "run_spec"
 
-  test "prints the Dockerfile of the run spec on stdout and the report on stderr" do
+  test "prints the run spec in JSON on stdout and the report on stderr" do
     assert {:ok, stdout, stderr} = pix(["spec", "app"])
 
-    assert stdout =~ ~r/\AARG PIX_PROJECT_NAME\nARG PIX_COMMIT_SHA\nFROM docker.io\/library\/alpine:3 AS app.build\n/
-    assert stdout =~ ~r/FROM scratch AS app.pipeline\nCOPY --from="app.test" \/pix.nothing\* \/\n\z/
+    assert %{
+             "pipeline" => "app",
+             "dockerfile" => dockerfile,
+             "build_args" => %{"GREETING" => "hello"},
+             "platform" => "linux/amd64"
+           } = Jason.decode!(stdout)
+
+    assert dockerfile =~
+             ~r/\AARG PIX_PROJECT_NAME\nARG PIX_COMMIT_SHA\nFROM docker.io\/library\/alpine:3 AS app.build\n/
+
+    assert dockerfile =~ ~r/FROM scratch AS app.pipeline\nCOPY --from="app.test" \/pix.nothing\* \/\z/
     assert stderr =~ "pix v"
   end
 
-  test "prints the run spec in the JSON format" do
-    assert {:ok, stdout, stderr} = pix(["spec", "app", "--format", "json"])
+  describe "several pipelines" do
+    test "prints the run spec of each argument in order, also of a pipeline given twice" do
+      assert {:ok, stdout, _stderr} = pix(["spec", "plain", "app", "plain"])
 
-    assert %{"dockerfile" => dockerfile, "build_args" => %{"GREETING" => "hello"}, "platform" => "linux/amd64"} =
-             Jason.decode!(stdout)
+      assert [plain, app, plain_again] = run_specs(stdout)
+      assert %{"pipeline" => "plain", "dockerfile" => plain_dockerfile} = plain
+      assert %{"pipeline" => "app", "dockerfile" => app_dockerfile} = app
+      assert plain_dockerfile =~ "FROM scratch AS plain.pipeline\n"
+      assert app_dockerfile =~ "FROM scratch AS app.pipeline\n"
+      assert plain_again == plain
+    end
 
-    assert dockerfile =~ ~s(FROM scratch AS app.pipeline\nCOPY --from="app.test" /pix.nothing* /)
-    assert stderr =~ "pix v"
+    test "gives each pipeline the run spec of the pipeline alone" do
+      for arch <- ["amd64", "arm64"] do
+        System.put_env("PIX_FORCE_PLATFORM_ARCH", arch)
+
+        assert {:ok, stdout, _stderr} = pix(["spec", "app", "plain"])
+        assert run_specs(stdout) == [json_run_spec("app"), json_run_spec("plain")]
+        assert %{"platform" => "linux/" <> ^arch} = json_run_spec("plain")
+      end
+    end
+
+    test "applies --arg to every pipeline" do
+      assert {:ok, stdout, _stderr} = pix(["spec", "app", "plain", "--arg", "TOOL=cli"])
+
+      assert [app, plain] = run_specs(stdout)
+      assert app["build_args"]["TOOL"] == "cli"
+      assert plain["build_args"]["TOOL"] == "cli"
+
+      [_, json] = Regex.run(~r/^RUN echo input\.args (.*)$/m, app["dockerfile"])
+      assert %{"TOOL" => "cli"} = Jason.decode!(json)
+    end
+
+    test "fails with --target" do
+      assert {%Pix.Error{message: message}, "", _stderr} = pix(["spec", "--target", "app.build", "app", "plain"])
+      assert message == "'spec' command accepts --target with one pipeline only\n"
+    end
+
+    test "prints nothing when a pipeline fails, and names it in the error" do
+      assert {%Pix.Error{message: message}, "", _stderr} = pix(["spec", "app", "missing"])
+      assert String.starts_with?(message, ~s(Pipeline "missing": Unknown pipeline "missing"\n))
+
+      write_pix_exs(
+        ~s(%{pipelines: %{"app" => %{from: %{path: ".", sub_dir: "app"}, default_targets: ["app.test"]}, "plain" => %{from: %{path: "plain"}}}})
+      )
+
+      assert {%Pix.Error{message: message}, "", _stderr} = pix(["spec", "app", "plain"])
+
+      assert String.starts_with?(
+               message,
+               ~s(Pipeline "plain": The pipeline has no default targets, select a target with --target\n)
+             )
+    end
   end
 
-  test "fails with an unknown format" do
-    assert {%Pix.Error{message: message}, _stdout, _stderr} = pix(["spec", "app", "--format", "yaml"])
-    assert message == ~s(Unknown format "yaml", available formats ["dockerfile", "json"]\n)
+  test "--target selects the target of the run spec" do
+    assert {:ok, stdout, _stderr} = pix(["spec", "--target", "app.build", "app"])
+
+    assert Jason.decode!(stdout)["dockerfile"] =~
+             ~s(FROM scratch AS app.pipeline\nCOPY --from="app.build" /pix.nothing* /)
+  end
+
+  test "fails with an option that does not change the run spec" do
+    assert {%Pix.Error{message: "  invalid option: --format\n"}, "", _stderr} = pix(["spec", "app", "--format", "json"])
+    assert {%Pix.Error{message: "  invalid option: --output\n"}, "", _stderr} = pix(["spec", "app", "--output"])
   end
 
   test "fails without a pipeline" do
-    assert_one_pipeline_required("spec")
+    assert {%Pix.Error{message: "'spec' command needs at least one pipeline\n"}, "", _stderr} = pix(["spec"])
+  end
+
+  test "ignores the cli_opts of the run command in the user settings" do
+    write_user_settings(~s(%{command: %{run: %{cli_opts: [target: "app.build", arg: "TOOL=settings"]}}}))
+
+    assert %{"dockerfile" => dockerfile, "build_args" => %{"TOOL" => "default"}} = json_run_spec("app")
+    assert dockerfile =~ ~s(FROM scratch AS app.pipeline\nCOPY --from="app.test" /pix.nothing* /)
   end
 
   describe "build args" do
@@ -43,9 +111,9 @@ defmodule Pix.Command.SpecTest do
     end
 
     test "the pipeline definition receives the default args, the built-in variables and the --arg values" do
-      assert {:ok, stdout, _stderr} = pix(["spec", "app", "--arg", "TOOL=cli", "--arg", "PIX_COMMIT_SHA=cli"])
+      assert %{"dockerfile" => dockerfile} = json_run_spec(["app", "--arg", "TOOL=cli", "--arg", "PIX_COMMIT_SHA=cli"])
 
-      [_, json] = Regex.run(~r/^RUN echo input\.args (.*)$/m, stdout)
+      [_, json] = Regex.run(~r/^RUN echo input\.args (.*)$/m, dockerfile)
 
       # The default arg PIX_PIPELINE_TARGET stays: the definition receives no PIX_PIPELINE_TARGET built-in variable
       assert %{
@@ -92,20 +160,12 @@ defmodule Pix.Command.SpecTest do
     end
   end
 
-  test "applies the cli_opts of the run command in the user settings" do
-    write_user_settings(~s(%{command: %{run: %{cli_opts: [target: "app.build", arg: "TOOL=settings"]}}}))
-
-    assert {:ok, stdout, _stderr} = pix(["spec", "app", "--format", "json"])
-
-    assert %{"dockerfile" => dockerfile, "build_args" => %{"TOOL" => "settings"}} = Jason.decode!(stdout)
-    assert dockerfile =~ ~s(FROM scratch AS app.pipeline\nCOPY --from="app.build" /pix.nothing* /)
-  end
-
   describe "Pix.Project.run_spec/1" do
     test "returns the run spec of another pipeline of the project to a pipeline definition" do
       write_user_settings(~s(%{command: %{run: %{cli_opts: [arg: "GREETING=settings"]}}}))
 
       assert {:ok, stdout, _stderr} = pix(["spec", "reader"])
+      stdout = Jason.decode!(stdout)["dockerfile"]
 
       assert stdout =~ "RUN echo app platform linux/amd64\n"
       assert stdout =~ "RUN echo app GREETING settings\n"
@@ -146,13 +206,18 @@ defmodule Pix.Command.SpecTest do
     end
   end
 
-  defp json_run_spec(pipeline_name) do
-    assert {:ok, stdout, _stderr} = pix(["spec", pipeline_name, "--format", "json"])
+  defp json_run_spec(argv) do
+    assert {:ok, stdout, _stderr} = pix(["spec" | List.wrap(argv)])
     Jason.decode!(stdout)
   end
 
+  # The run specs of the stdout of `pix spec`: one pretty JSON object after the other
+  defp run_specs(stdout) do
+    ~r/^\{$.*?^\}$/ms |> Regex.scan(stdout) |> Enum.map(fn [json] -> Jason.decode!(json) end)
+  end
+
   defp build_args(argv) do
-    assert {:ok, stdout, _stderr} = pix(["spec", "app", "--format", "json" | argv])
+    assert {:ok, stdout, _stderr} = pix(["spec", "app" | argv])
     Jason.decode!(stdout)["build_args"]
   end
 end
