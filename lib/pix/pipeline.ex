@@ -170,11 +170,22 @@ defmodule Pix.Pipeline do
     run_spec = %{
       dockerfile: build_run_pipeline_dockerfile(definition, pipeline_target, targets),
       build_args: build_args,
-      platform: "linux/#{Pix.Env.arch()}"
+      platform: "linux/#{Pix.Env.arch()}",
+      dockerignore: definition.dockerignore,
+      source: run_spec_source(pipeline)
     }
 
     %{run_spec: run_spec, definition: definition, targets: targets, pipeline_target: pipeline_target}
   end
+
+  # The URI and the ref of a git source do not identify its content: the commit of the checkout does.
+  @spec run_spec_source(Pix.Config.pipeline()) :: Pix.Project.run_spec_source()
+  defp run_spec_source(%{source: %{git: _} = source, context_dir: context_dir}) do
+    {commit, 0} = System.cmd("git", ["rev-parse", "HEAD"], cd: context_dir)
+    Map.put(source, :commit, String.trim(commit))
+  end
+
+  defp run_spec_source(%{source: source}), do: source
 
   @spec declared_build_args(Pix.Pipeline.SDK.t()) :: MapSet.t(String.t())
   defp declared_build_args(definition) do
