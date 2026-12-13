@@ -172,6 +172,37 @@ Pass `:dockerignore` to `pipeline/2` to exclude files from the Docker build cont
 pipeline("myapp", dockerignore: [".git", "_build", "deps", "node_modules"])
 ```
 
+The patterns apply to the main build context, the project root, for every stage of the pipeline.
+`pix spec` prints them in the run spec.
+
+#### Allow-list
+
+To give the build only the paths that it reads, write the dockerignore as an allow-list: `**`
+first, which excludes everything, then `!<path>` for each path that the build may read, then the
+patterns that exclude again inside those paths:
+
+```elixir
+pipeline("myapp",
+  dockerignore: [
+    "**",
+    "!apps/myapp",
+    "!libs/common",
+    "**/_build",
+    "**/deps"
+  ]
+)
+```
+
+The allow-list relies on two rules of the dockerignore:
+
+- The last pattern that matches a path wins: `!keep` then `keep/x` leaves `keep/x` out; `keep/x`
+  then `!keep` puts it back in.
+- A copy of an exact path outside the allow-list fails with "not found".
+
+The allow-list does not check a copy with a glob: a glob whose matches are all outside the
+allow-list can copy nothing and succeed. The files that a glob copies must be inside the
+allow-list.
+
 ### Parser directives
 
 Pass `:directives` to `pipeline/2` for Dockerfile parser directives (e.g. custom syntax):
