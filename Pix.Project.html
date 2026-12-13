@@ -12,7 +12,7 @@
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-C8FDF98A.js"></script>
+    <script defer src="dist/sidebar_items-A9E3D4A7.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -172,22 +172,6 @@ A value is a string, a number or a boolean; Pix passes it as a string:</p><pre><
       </a>
       <span class="text">Summary</span>
     </h2>
-<div class="summary-types summary">
-  <h3>
-    <a href="#types">Types</a>
-  </h3>
-
-    <div class="summary-row">
-      <div class="summary-signature">
-        <a href="#t:run_spec/0" data-no-tooltip="" translate="no">run_spec()</a>
-
-      </div>
-
-        <div class="summary-synopsis"><p>The run spec of a pipeline: what <code class="inline">pix run PIPELINE</code> gives to BuildKit, except the build contexts.</p></div>
-
-    </div>
-
-</div>
 <div class="summary-callbacks summary">
   <h3>
     <a href="#callbacks">Callbacks</a>
@@ -202,71 +186,9 @@ A value is a string, a number or a boolean; Pix passes it as a string:</p><pre><
     </div>
 
 </div>
-<div class="summary-functions summary">
-  <h3>
-    <a href="#functions">Functions</a>
-  </h3>
-
-    <div class="summary-row">
-      <div class="summary-signature">
-        <a href="#run_spec/1" data-no-tooltip="" translate="no">run_spec(pipeline_name)</a>
-
-      </div>
-
-        <div class="summary-synopsis"><p>Returns the run spec of <code class="inline">pix run PIPELINE</code> for the pipeline <code class="inline">pipeline_name</code> of the loaded
-project, without options on the command line. The <code class="inline">cli_opts</code> of the <code class="inline">run</code> command in the user
-settings apply.</p></div>
-
-    </div>
-
-</div>
 
   </section>
 
-
-  <section id="types" class="details-list">
-    <h2 class="section-heading">
-      <a class="hover-link" href="#types">
-        <i class="ri-link-m" aria-hidden="true"></i>
-      </a>
-      <span class="text">Types</span>
-    </h2>
-
-    <div class="types-list">
-<section class="detail" id="t:run_spec/0">
-
-  <div class="detail-header">
-    <a href="#t:run_spec/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
-      <i class="ri-link-m" aria-hidden="true"></i>
-    </a>
-    <div class="heading-with-actions">
-      <h1 class="signature" translate="no">run_spec()</h1>
-
-
-    </div>
-  </div>
-
-  <section class="docstring">
-
-      <div class="specs">
-
-          <pre translate="no"><span class="attribute">@type</span> run_spec() :: %{
-  dockerfile: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
-  build_args: <a href="Pix.Config.html#t:args/0">Pix.Config.args</a>(),
-  platform: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()
-}</pre>
-
-      </div>
-
-<p>The run spec of a pipeline: what <code class="inline">pix run PIPELINE</code> gives to BuildKit, except the build contexts.</p><ul><li><code class="inline">dockerfile</code> - the Dockerfile of the default targets, as <code class="inline">pix run</code> builds it.</li><li><code class="inline">build_args</code> - the build args that the Dockerfile declares (in the global scope or in any
-stage), with the values that <code class="inline">pix run</code> passes: the default args, the built-in variables and
-the values of <code class="inline">--arg</code>. The build args that BuildKit uses without a declaration (the proxy
-args, <code class="inline">SOURCE_DATE_EPOCH</code> and <code class="inline">BUILDKIT_*</code>) are included when <code class="inline">pix run</code> passes them.</li><li><code class="inline">platform</code> - the platform of the build, e.g. <code class="inline">linux/amd64</code>.</li></ul>
-  </section>
-</section>
-
-    </div>
-  </section>
 
   <section id="callbacks" class="details-list">
     <h2 class="section-heading">
@@ -299,47 +221,6 @@ args, <code class="inline">SOURCE_DATE_EPOCH</code> and <code class="inline">BUI
       </div>
 
 
-  </section>
-</section>
-
-    </div>
-  </section>
-
-  <section id="functions" class="details-list">
-    <h2 class="section-heading">
-      <a class="hover-link" href="#functions">
-        <i class="ri-link-m" aria-hidden="true"></i>
-      </a>
-      <span class="text">Functions</span>
-    </h2>
-
-    <div class="functions-list">
-<section class="detail" id="run_spec/1">
-
-  <div class="detail-header">
-    <a href="#run_spec/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
-      <i class="ri-link-m" aria-hidden="true"></i>
-    </a>
-    <div class="heading-with-actions">
-      <h1 class="signature" translate="no">run_spec(pipeline_name)</h1>
-
-
-    </div>
-  </div>
-
-  <section class="docstring">
-
-      <div class="specs">
-
-          <pre translate="no"><span class="attribute">@spec</span> run_spec(<a href="Pix.Config.html#t:pipeline_name/0">Pix.Config.pipeline_name</a>()) :: <a href="#t:run_spec/0">run_spec</a>()</pre>
-
-      </div>
-
-<p>Returns the run spec of <code class="inline">pix run PIPELINE</code> for the pipeline <code class="inline">pipeline_name</code> of the loaded
-project, without options on the command line. The <code class="inline">cli_opts</code> of the <code class="inline">run</code> command in the user
-settings apply.</p><p>Call it in the pix runtime, after pix loaded the project, e.g. from <a href="Pix.Pipeline.Project.html#c:pipeline_spec/1"><code class="inline">Pix.Pipeline.Project.pipeline_spec/1</code></a>.
-Like <code class="inline">pix run</code>, it stops pix with an error when the pipeline does not exist or has no default
-targets.</p>
   </section>
 </section>
 
