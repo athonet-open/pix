@@ -52,10 +52,6 @@ defmodule Pix.UserSettings do
   def settings_path, do: Path.join(System.get_env("HOME") || System.user_home!(), ".config/pix/settings.exs")
 
   @doc false
-  @spec loaded :: t()
-  def loaded, do: :persistent_term.get({__MODULE__, :loaded}, nil) || get()
-
-  @doc false
   @spec get :: t()
   def get do
     user_settings_path = settings_path()
@@ -69,7 +65,7 @@ defmodule Pix.UserSettings do
         %{}
       end
 
-    settings = %__MODULE__{
+    %__MODULE__{
       env: get_in(user_settings[:env]) || %{},
       command: %{
         run: %{
@@ -89,8 +85,5 @@ defmodule Pix.UserSettings do
         }
       }
     }
-
-    :persistent_term.put({__MODULE__, :loaded}, settings)
-    settings
   end
 end
