@@ -75,15 +75,9 @@ defmodule Pix.Config do
 
       Pix.Report.internal("Loaded project manifest\n")
 
-      config = require_pipelines(pix_exs)
-      :persistent_term.put({__MODULE__, :loaded}, config)
-      config
+      require_pipelines(pix_exs)
     end
   end
-
-  @doc false
-  @spec loaded :: t() | nil
-  def loaded, do: :persistent_term.get({__MODULE__, :loaded}, nil)
 
   @doc false
   @spec pipeline!(t(), pipeline_name()) :: pipeline()

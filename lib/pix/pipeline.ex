@@ -22,6 +22,39 @@ defmodule Pix.Pipeline do
           | {:target, String.t()}
         ]
 
+  @typedoc """
+  The run spec of a pipeline: what `pix run PIPELINE` gives to BuildKit.
+
+  - `dockerfile` - the Dockerfile of the default targets, as `pix run` builds it.
+  - `build_args` - the build args that the Dockerfile declares (in the global scope or in any
+    stage), with the values that `pix run` passes: the default args, the built-in variables and
+    the values of `--arg`. The build args that BuildKit uses without a declaration (the proxy
+    args, `SOURCE_DATE_EPOCH` and `BUILDKIT_*`) are included when `pix run` passes them.
+  - `platform` - the platform of the build, e.g. `linux/amd64`.
+  - `dockerignore` - the dockerignore patterns of the pipeline definition, as pix writes them.
+  - `source` - the pipeline source, see `t:run_spec_source/0`.
+  """
+  @type run_spec() :: %{
+          dockerfile: String.t(),
+          build_args: Pix.Config.args(),
+          platform: String.t(),
+          dockerignore: [String.t()],
+          source: run_spec_source()
+        }
+
+  @typedoc """
+  The pipeline source of a run spec: the `from:` map of `.pix.exs`, as written. A git source also
+  has `commit`, the commit of the checkout that the build uses.
+  """
+  @type run_spec_source() ::
+          Pix.Config.path_source()
+          | %{
+              :git => String.t(),
+              :ref => String.t(),
+              :commit => String.t(),
+              optional(:sub_dir) => Path.t()
+            }
+
   def output_dir, do: ".pipeline/output"
 
   @doc """
@@ -80,7 +113,7 @@ defmodule Pix.Pipeline do
     SOURCE_DATE_EPOCH
   )
 
-  @spec run_spec(Pix.Config.pipeline(), run_cli_opts()) :: Pix.Project.run_spec()
+  @spec run_spec(Pix.Config.pipeline(), run_cli_opts()) :: run_spec()
   def run_spec(pipeline, cli_opts), do: prepare_run(pipeline, cli_opts).run_spec
 
   @spec run(Pix.Config.pipeline(), run_cli_opts()) :: :ok
@@ -145,7 +178,7 @@ defmodule Pix.Pipeline do
   end
 
   @spec prepare_run(Pix.Config.pipeline(), run_cli_opts()) :: %{
-          run_spec: Pix.Project.run_spec(),
+          run_spec: run_spec(),
           definition: Pix.Pipeline.SDK.t(),
           targets: [String.t()],
           pipeline_target: String.t()
@@ -179,7 +212,7 @@ defmodule Pix.Pipeline do
   end
 
   # The URI and the ref of a git source do not identify its content: the commit of the checkout does.
-  @spec run_spec_source(Pix.Config.pipeline()) :: Pix.Project.run_spec_source()
+  @spec run_spec_source(Pix.Config.pipeline()) :: run_spec_source()
   defp run_spec_source(%{source: %{git: _} = source, context_dir: context_dir}) do
     {commit, 0} = System.cmd("git", ["rev-parse", "HEAD"], cd: context_dir)
     Map.put(source, :commit, String.trim(commit))
@@ -303,7 +336,7 @@ defmodule Pix.Pipeline do
     dockerfile_path
   end
 
-  @spec run_build_options(run_cli_opts(), Pix.Pipeline.SDK.t(), String.t(), Pix.Project.run_spec(), Path.t()) ::
+  @spec run_build_options(run_cli_opts(), Pix.Pipeline.SDK.t(), String.t(), run_spec(), Path.t()) ::
           Pix.Docker.opts()
   defp run_build_options(cli_opts, definition, pipeline_target, run_spec, context_dir) do
     no_cache_filter_opts =

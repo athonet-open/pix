@@ -160,25 +160,6 @@ defmodule Pix.Command.SpecTest do
     end
   end
 
-  describe "Pix.Project.run_spec/1" do
-    test "returns the run spec of another pipeline of the project to a pipeline definition" do
-      write_user_settings(~s(%{command: %{run: %{cli_opts: [arg: "GREETING=settings"]}}}))
-
-      assert {:ok, stdout, _stderr} = pix(["spec", "reader"])
-      stdout = Jason.decode!(stdout)["dockerfile"]
-
-      assert stdout =~ "RUN echo app platform linux/amd64\n"
-      assert stdout =~ "RUN echo app GREETING settings\n"
-      assert stdout =~ "RUN echo app FROM scratch AS app.pipeline\n"
-    end
-
-    test "fails without a loaded project" do
-      assert_raise Pix.Error, "No project loaded, run_spec/1 needs the project that pix loads from .pix.exs\n", fn ->
-        Pix.Project.run_spec("app")
-      end
-    end
-  end
-
   describe "dockerignore and pipeline source" do
     test "has the dockerignore patterns of the definition, and the local source as written" do
       assert %{
