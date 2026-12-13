@@ -4,7 +4,7 @@ defmodule Fixture.RunSpec.App do
 
   @impl true
   def pipeline_spec(input) do
-    pipeline("app")
+    pipeline("app", dockerignore: ["**", "!app", "app/tmp"])
     |> global_arg("PIX_PROJECT_NAME")
     |> global_arg("PIX_COMMIT_SHA")
     |> stage("app.build", from: "docker.io/library/alpine:3")

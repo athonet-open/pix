@@ -131,7 +131,7 @@ defmodule Pix.Project do
   @callback project() :: Pix.Config.pix_exs()
 
   @typedoc """
-  The run spec of a pipeline: what `pix run PIPELINE` gives to BuildKit, except the build contexts.
+  The run spec of a pipeline: what `pix run PIPELINE` gives to BuildKit.
 
   - `dockerfile` - the Dockerfile of the default targets, as `pix run` builds it.
   - `build_args` - the build args that the Dockerfile declares (in the global scope or in any
@@ -139,12 +139,29 @@ defmodule Pix.Project do
     the values of `--arg`. The build args that BuildKit uses without a declaration (the proxy
     args, `SOURCE_DATE_EPOCH` and `BUILDKIT_*`) are included when `pix run` passes them.
   - `platform` - the platform of the build, e.g. `linux/amd64`.
+  - `dockerignore` - the dockerignore patterns of the pipeline definition, as pix writes them.
+  - `source` - the pipeline source, see `t:run_spec_source/0`.
   """
   @type run_spec() :: %{
           dockerfile: String.t(),
           build_args: Pix.Config.args(),
-          platform: String.t()
+          platform: String.t(),
+          dockerignore: [String.t()],
+          source: run_spec_source()
         }
+
+  @typedoc """
+  The pipeline source of a run spec: the `from:` map of `.pix.exs`, as written. A git source also
+  has `commit`, the commit of the checkout that the build uses.
+  """
+  @type run_spec_source() ::
+          Pix.Config.path_source()
+          | %{
+              :git => String.t(),
+              :ref => String.t(),
+              :commit => String.t(),
+              optional(:sub_dir) => Path.t()
+            }
 
   @doc """
   Returns the run spec of `pix run PIPELINE` for the pipeline `pipeline_name` of the loaded

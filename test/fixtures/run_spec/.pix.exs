@@ -16,6 +16,10 @@ defmodule Fixture.RunSpec.Project do
           },
           default_targets: ["app.test"]
         },
+        "plain" => %{
+          from: %{path: "plain"},
+          default_targets: ["plain.check"]
+        },
         "reader" => %{
           from: %{path: ".", sub_dir: "reader"},
           default_targets: ["reader.check"]

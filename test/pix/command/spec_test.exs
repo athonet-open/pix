@@ -119,6 +119,38 @@ defmodule Pix.Command.SpecTest do
     end
   end
 
+  describe "dockerignore and pipeline source" do
+    test "has the dockerignore patterns of the definition, and the local source as written" do
+      assert %{
+               "dockerignore" => ["**", "!app", "app/tmp"],
+               "source" => %{"path" => ".", "sub_dir" => "app"}
+             } = json_run_spec("app")
+    end
+
+    test "has no dockerignore patterns when the definition gives none, and no sub_dir when the source has none" do
+      assert %{"dockerignore" => [], "source" => source} = json_run_spec("plain")
+      assert source == %{"path" => "plain"}
+    end
+
+    test "has the git source with the commit of the checkout" do
+      repo = create_git_repo(%{"README.md" => "pipelines\n"})
+      sha = git_commit(repo, %{"ci/pipeline.exs" => File.read!("plain/pipeline.exs")})
+      git_tag(repo, "v1")
+      git_commit(repo, %{"README.md" => "next\n"})
+
+      write_pix_exs(
+        ~s(%{pipelines: %{"plain" => %{from: %{git: "#{repo}", ref: "v1", sub_dir: "ci"}, default_targets: ["plain.check"]}}})
+      )
+
+      assert json_run_spec("plain")["source"] == %{"git" => repo, "ref" => "v1", "sub_dir" => "ci", "commit" => sha}
+    end
+  end
+
+  defp json_run_spec(pipeline_name) do
+    assert {:ok, stdout, _stderr} = pix(["spec", pipeline_name, "--format", "json"])
+    Jason.decode!(stdout)
+  end
+
   defp build_args(argv) do
     assert {:ok, stdout, _stderr} = pix(["spec", "app", "--format", "json" | argv])
     Jason.decode!(stdout)["build_args"]
