@@ -131,10 +131,17 @@ defmodule Pix.Config do
       {:ok, {:error, err_msg}} -> raise Pix.Error, err_msg
     end)
 
-    # Resolve the pipeline context and the pipeline definition module of each pipeline
+    # Resolve the pipeline context and the pipeline definition module of each pipeline. Many
+    # pipelines share a source: each source is compiled once.
+    definitions =
+      pix_exs.pipelines
+      |> Enum.map(fn {_pipeline_name, pipeline} -> pipeline.from end)
+      |> Enum.uniq()
+      |> Map.new(&{&1, require_definition(&1)})
+
     pipelines =
       Map.new(pix_exs.pipelines, fn {pipeline_name, pipeline} ->
-        {context_dir, definition_mod} = require_definition(pipeline.from)
+        {context_dir, definition_mod} = Map.fetch!(definitions, pipeline.from)
 
         {pipeline_name,
          %{
