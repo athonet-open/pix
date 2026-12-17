@@ -40,6 +40,9 @@ defmodule Pix.Command.Help do
                                     which can be used for investigating the error interactively.
       #{_var("PIX_HOST_OS")}:                  Override the detected host OS (e.g. "Darwin", "Linux").
                                     Useful when running pix inside a container via the wrapper script.
+      #{_var("PIX_HOST_USERID")}:              Override the detected host user ID (`id -u`).
+      #{_var("PIX_HOST_GROUPID")}:             Override the detected host group ID (`id -g`).
+                                    The wrapper script sets both, as pix runs as root in its container.
     """)
 
     :ok
