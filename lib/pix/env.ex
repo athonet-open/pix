@@ -109,20 +109,40 @@ defmodule Pix.Env do
   end
 
   @doc """
-  Returns the current user ID by executing `id -u`.
+  Returns the user ID of the host.
+  Can be overridden by setting `PIX_HOST_USERID` environment variable,
+  which is needed when pix runs inside a container (e.g. via the wrapper script)
+  as a user other than the host user.
+  Falls back to `id -u`.
   """
   @spec userid :: String.t()
   def userid do
-    {res, 0} = System.cmd("id", ~w[-u])
-    String.trim(res)
+    case System.get_env("PIX_HOST_USERID") do
+      nil ->
+        {res, 0} = System.cmd("id", ~w[-u])
+        String.trim(res)
+
+      userid ->
+        userid
+    end
   end
 
   @doc """
-  Returns the current group ID by executing `id -g`.
+  Returns the group ID of the host.
+  Can be overridden by setting `PIX_HOST_GROUPID` environment variable,
+  which is needed when pix runs inside a container (e.g. via the wrapper script)
+  as a user other than the host user.
+  Falls back to `id -g`.
   """
   @spec groupid :: String.t()
   def groupid do
-    {res, 0} = System.cmd("id", ~w[-g])
-    String.trim(res)
+    case System.get_env("PIX_HOST_GROUPID") do
+      nil ->
+        {res, 0} = System.cmd("id", ~w[-g])
+        String.trim(res)
+
+      groupid ->
+        groupid
+    end
   end
 end

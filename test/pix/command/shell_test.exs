@@ -47,6 +47,20 @@ defmodule Pix.Command.ShellTest do
     assert Enum.take(run_argv, -3) == ["pix/project/app/shell", "echo", "hello"]
   end
 
+  test "passes the host user and group from PIX_HOST_USERID and PIX_HOST_GROUPID when they are set" do
+    System.put_env(%{"PIX_HOST_USERID" => "4242", "PIX_HOST_GROUPID" => "4343"})
+
+    assert {:ok, _stdout, _stderr} = pix(["shell", "--host", "app"])
+
+    assert [build_argv] = docker_build_calls()
+    assert "PIX_HOST_USERID=4242" in option_values(build_argv, "--build-arg")
+    assert "PIX_HOST_GROUPID=4343" in option_values(build_argv, "--build-arg")
+
+    assert [run_argv] = docker_run_calls()
+    assert "PIX_HOST_USERID=4242" in option_values(run_argv, "--env")
+    assert "PIX_HOST_GROUPID=4343" in option_values(run_argv, "--env")
+  end
+
   test "allocates a TTY outside CI, except for a one-off command" do
     System.delete_env("CI")
     System.put_env(%{"PIX_DISABLE_UPGRADE_CHECK" => "true", "PIX_DISABLE_CACHE_CHECK" => "true"})

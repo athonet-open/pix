@@ -146,6 +146,8 @@ main() {
   local rc=0
   docker run --rm \
     --env PIX_HOST_OS="$(uname -s)" \
+    --env PIX_HOST_USERID="$(id -u)" \
+    --env PIX_HOST_GROUPID="$(id -g)" \
     --volume "$PWD:/$PWD" --workdir "/$PWD" \
     "${opts[@]}" \
     "$image" "$@" || rc=$?
