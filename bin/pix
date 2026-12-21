@@ -108,8 +108,10 @@ docker_run_opts() {
   _opts+=(--env GIT_CONFIG_KEY_0=safe.directory)
   _opts+=(--env "GIT_CONFIG_VALUE_0=*")
 
-  # TTY
-  [[ -t 0 ]] && _opts+=(-it)
+  # TTY: a pseudo-terminal merges stdout and stderr, so allocate one only when
+  # both are terminals (e.g. the JSON of `pix spec > file` stays clean)
+  [[ -t 0 ]] && _opts+=(-i)
+  [[ -t 0 && -t 1 && -t 2 ]] && _opts+=(-t)
 
   # Forward the PIX_* environment variables to pix in the container, as with the
   # native installation (e.g. PIX_DOCKER_RUN_OPTS applies to the `pix shell`
